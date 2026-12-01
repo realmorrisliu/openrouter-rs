@@ -25,7 +25,7 @@ Type-safe, async Rust SDK for the OpenRouter API.
 
 ```toml
 [dependencies]
-openrouter-rs = "0.26.0"
+openrouter-rs = "0.26.1"
 tokio = { version = "1", features = ["full"] }
 ```
 
@@ -118,7 +118,7 @@ Legacy text completions are opt-in:
 
 ```toml
 [dependencies]
-openrouter-rs = { version = "0.26.0", features = ["legacy-completions"] }
+openrouter-rs = { version = "0.26.1", features = ["legacy-completions"] }
 ```
 
 ### HTTP backends and WASI
@@ -134,7 +134,7 @@ For a WASI component, disable the default reqwest backend and enable `wasip3`:
 
 ```toml
 [dependencies]
-openrouter-rs = { version = "0.26.0", default-features = false, features = ["wasip3"] }
+openrouter-rs = { version = "0.26.1", default-features = false, features = ["wasip3"] }
 ```
 
 The client API is the same on both backends, including streaming. When both features are on a WASI target, the default client uses `wasi:http`. The embedding host controls TLS, networking, redirects and timeouts; configure those policies in the host rather than assuming reqwest settings apply.
@@ -475,7 +475,14 @@ Start with [`docs/README.md`](docs/README.md) for grouped navigation across root
 
 ### Unreleased
 
-### Version 0.26.0 *(Latest)*
+### Version 0.26.1 *(Latest)*
+
+- Added `client.batches().get_results(...)` (`BatchResultsParams`, `BatchResultsPageResponse`) for cursor-paginated batch results (`GET /batches/{id}/results`).
+- Added `is_exclusive` on BYOK credentials, `allow_provisional_providers` and `allow_safety_retention_openai` on guardrails and model-availability policies, and `creator_user_id` filtering on `GET /keys`.
+- Added `SpeechResponseFormat::Wav`, `SpeechOutputDelivery` (`stream` / `url`), and `client.audio().speech().create_with_delivery(...)` for signed-URL or raw-byte speech delivery, plus `ResponsesRequest::context_management` (`ResponsesContextManagement`).
+- Accepted the 2026-12-01 OpenAPI snapshot (`166 / 177` documented endpoints implemented) and aligned credit purchase docs with the canonical MPP flow while retaining optional x402 fields non-breakingly.
+
+### Version 0.26.0
 
 - Credit purchases support MPP and x402 challenges, signed retries and recovery. Use an organization management key and reuse the original idempotency key for retries.
 - Key updates preserve spending limits when the limit is omitted. Streaming stops at the terminal marker and preserves reasoning and tool-call deltas.
