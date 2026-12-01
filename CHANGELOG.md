@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `client.batches().get_results(...)` with `BatchResultsParams` and `BatchResultsPageResponse` for paginated batch result retrieval (`GET /batches/{id}/results`).
+- `is_exclusive` on `ByokKey`, `CreateByokKeyRequest`, and `UpdateByokKeyRequest`.
+- `allow_provisional_providers` and `allow_safety_retention_openai` on `Guardrail`, `CreateGuardrailRequest`, `UpdateGuardrailRequest` (with `clear_*` support), and `GuardrailModelAvailabilityPolicyConfig`.
+- `creator_user_id` filter on `ListApiKeysParams` (`GET /keys`).
+- `SpeechResponseFormat::Wav`, `SpeechRequest::output_delivery` (`SpeechOutputDelivery`), `SpeechOutput`, `SpeechUrlResponse`, and `client.audio().speech().create_with_delivery(...)` for `POST /audio/speech` signed-URL or binary delivery.
+- `ResponsesRequest::context_management` with `ResponsesContextManagement` (also available via `POST /presets/{slug}/responses`).
+
+### Changed
+- Aligned OpenAPI baseline and credit purchase docs with the 2026-12-01 upstream specification (MPP as canonical flow, retaining optional x402 compatibility fields non-breakingly); confirmed flexible surfaces already cover speech output `languages`, Responses `OutputItemToolSearchCall`, Batch `/v1/images/generations` payloads, and `503` credit purchase recovery metadata (`error.metadata.purchase_id`).
+
 ## [0.26.0] - 2026-11-24
 
 ### Fixed

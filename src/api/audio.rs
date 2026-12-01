@@ -82,11 +82,45 @@ pub(crate) async fn get_speech_model(
 
 /// Supported audio output formats for `POST /audio/speech`.
 #[non_exhaustive]
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum SpeechResponseFormat {
     Mp3,
     Pcm,
+    Wav,
+}
+
+/// Output delivery mode for `POST /audio/speech`.
+#[non_exhaustive]
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum SpeechOutputDelivery {
+    Stream,
+    Url,
+}
+
+/// Signed URL payload returned by `POST /audio/speech` when `output_delivery` is `"url"`.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct SpeechUrlResponse {
+    pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media_type: Option<String>,
+    #[serde(flatten)]
+    pub extra: HashMap<String, serde_json::Value>,
+}
+
+/// Response returned by delivery-aware speech generation (`POST /audio/speech`).
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub enum SpeechOutput {
+    Bytes {
+        data: Vec<u8>,
+        content_type: Option<String>,
+    },
+    Url(SpeechUrlResponse),
 }
 
 /// Provider-specific passthrough options for speech requests.
@@ -179,6 +213,9 @@ pub struct SpeechRequest {
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub response_format: Option<SpeechResponseFormat>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_delivery: Option<SpeechOutputDelivery>,
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub speed: Option<f64>,
@@ -501,6 +538,42 @@ pub(crate) async fn create_speech_with_client(
     ctx: &RequestContext<'_>,
     request: &SpeechRequest,
 ) -> Result<Vec<u8>, OpenRouterError> {
+    Ok(send_speech_with_legacy_fallback(ctx, request)
+        .await?
+        .into_vec()
+        .await?)
+}
+
+pub(crate) async fn create_speech_with_delivery_with_client(
+    ctx: &RequestContext<'_>,
+    request: &SpeechRequest,
+) -> Result<SpeechOutput, OpenRouterError> {
+    let response = send_speech_with_legacy_fallback(ctx, request).await?;
+    let content_type = response
+        .headers()
+        .get(http::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
+    let is_json = content_type.as_deref().is_some_and(|value| {
+        value
+            .split(';')
+            .next()
+            .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("application/json"))
+    });
+    if is_json {
+        let payload: SpeechUrlResponse =
+            transport_response::parse_json_response(response, "speech audio URL").await?;
+        Ok(SpeechOutput::Url(payload))
+    } else {
+        let data = response.into_vec().await?;
+        Ok(SpeechOutput::Bytes { data, content_type })
+    }
+}
+
+async fn send_speech_with_legacy_fallback(
+    ctx: &RequestContext<'_>,
+    request: &SpeechRequest,
+) -> Result<crate::transport::Response, OpenRouterError> {
     let RequestContext {
         http_client,
         base_url,
@@ -522,7 +595,7 @@ pub(crate) async fn create_speech_with_client(
     .await?;
 
     if official_response.status().is_success() {
-        return Ok(official_response.into_vec().await?);
+        return Ok(official_response);
     }
 
     let official_error = transport_response::error_from_response(official_response).await;
@@ -541,7 +614,7 @@ pub(crate) async fn create_speech_with_client(
         .await?;
 
         if legacy_response.status().is_success() {
-            return Ok(legacy_response.into_vec().await?);
+            return Ok(legacy_response);
         }
 
         return Err(transport_response::error_from_response(legacy_response).await);

@@ -1,4 +1,4 @@
-//! Asynchronous batches for chat, Responses, Messages, and embeddings.
+//! Asynchronous batches for chat, Responses, Messages, embeddings, audio speech, and image generation.
 use derive_builder::Builder;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -180,6 +180,31 @@ pub struct BatchResultResponse {
     pub body: Value,
 }
 
+#[derive(Debug, Clone, Default, Builder)]
+#[builder(build_fn(error = "OpenRouterError"))]
+#[non_exhaustive]
+pub struct BatchResultsParams {
+    #[builder(setter(strip_option), default)]
+    pub limit: Option<u32>,
+    #[builder(setter(into, strip_option), default)]
+    pub cursor: Option<String>,
+}
+
+impl BatchResultsParams {
+    pub fn builder() -> BatchResultsParamsBuilder {
+        BatchResultsParamsBuilder::default()
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[non_exhaustive]
+pub struct BatchResultsPageResponse {
+    pub object: String,
+    pub data: Vec<BatchResult>,
+    pub has_more: bool,
+    pub next_cursor: Option<String>,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct ListBatchesResponse {
@@ -310,6 +335,45 @@ pub(crate) async fn get_with_client(
         .await?,
     )
     .await
+}
+
+pub(crate) async fn get_results_with_client(
+    ctx: &RequestContext<'_>,
+    batch_id: &str,
+    params: Option<&BatchResultsParams>,
+) -> Result<BatchResultsPageResponse, OpenRouterError> {
+    let RequestContext {
+        http_client,
+        base_url,
+        credential: api_key,
+        x_title,
+        http_referer,
+        app_categories,
+        ..
+    } = *ctx;
+    let url = format!("{base_url}/batches/{}/results", encode(batch_id));
+    let mut query: Vec<(&str, String)> = Vec::new();
+    if let Some(params) = params {
+        if let Some(limit) = params.limit {
+            query.push(("limit", limit.to_string()));
+        }
+        if let Some(cursor) = &params.cursor {
+            query.push(("cursor", cursor.clone()));
+        }
+    }
+    let req = request::with_client_request_headers(
+        request::get(http_client, &url),
+        api_key,
+        x_title,
+        http_referer,
+        app_categories,
+    )?;
+    let req = if query.is_empty() {
+        req
+    } else {
+        req.query(&query)
+    };
+    parse(req.send().await?).await
 }
 
 pub(crate) async fn delete_with_client(

@@ -298,6 +298,19 @@ impl BatchesClient<'_> {
         )
         .await
     }
+    /// Fetch a cursor-paginated page of results for a finished batch (`GET /batches/{id}/results`).
+    pub async fn get_results(
+        &self,
+        batch_id: &str,
+        params: Option<&batches::BatchResultsParams>,
+    ) -> Result<batches::BatchResultsPageResponse, OpenRouterError> {
+        batches::get_results_with_client(
+            &self.client.request_context(self.client.require_api_key()?),
+            batch_id,
+            params,
+        )
+        .await
+    }
     pub async fn delete(
         &self,
         batch_id: &str,
@@ -661,6 +674,18 @@ impl<'a> SpeechClient<'a> {
     /// Create speech audio bytes (`POST /audio/speech`).
     pub async fn create(&self, request: &audio::SpeechRequest) -> Result<Vec<u8>, OpenRouterError> {
         audio::create_speech_with_client(
+            &self.client.request_context(self.client.require_api_key()?),
+            request,
+        )
+        .await
+    }
+
+    /// Create speech audio returning either raw bytes or a signed URL (`POST /audio/speech`).
+    pub async fn create_with_delivery(
+        &self,
+        request: &audio::SpeechRequest,
+    ) -> Result<audio::SpeechOutput, OpenRouterError> {
+        audio::create_speech_with_delivery_with_client(
             &self.client.request_context(self.client.require_api_key()?),
             request,
         )
@@ -1771,7 +1796,7 @@ impl<'a> ManagementClient<'a> {
         .await
     }
 
-    /// List API keys with expired-key and workspace filters.
+    /// List API keys with expired-key, workspace, and creator filters.
     pub async fn list_api_keys_with_params(
         &self,
         params: &api_keys::ListApiKeysParams,
@@ -1894,20 +1919,20 @@ impl<'a> ManagementClient<'a> {
     }
 
     /// Start an agent credit purchase (`POST /credits/purchases`).
-    /// Reuse the same key and body for a paid retry. Pass the complete MPP
-    /// `Payment ...` credential or the encoded x402 signature for the request protocol.
-    /// For x402, save the challenge's purchase URL before paying.
+    ///
+    /// Purchases use the Machine Payments Protocol (MPP). Send the first request
+    /// with `payment_credential: None`, pay one `WWW-Authenticate: Payment ...`
+    /// challenge from the `402` response, and retry with the same body,
+    /// `idempotency_key`, and signed `Payment ...` credential. Optional x402
+    /// compatibility fields remain available on the request/outcome types.
     ///
     /// ```no_run
     /// # use openrouter_rs::{OpenRouterClient, api::credits::{CreateCreditPurchaseRequest, CreditPurchaseOutcome}, error::OpenRouterError};
     /// # async fn quote(client: &OpenRouterClient, idempotency_key: &str) -> Result<(), OpenRouterError> {
-    /// let request = CreateCreditPurchaseRequest::builder()
-    ///     .credit_amount_usd("10.00")
-    ///     .protocol("x402")
-    ///     .build()?;
+    /// let request = CreateCreditPurchaseRequest::new("10.00");
     /// let quote = client.management().create_credit_purchase(&request, idempotency_key, None).await?;
-    /// if let CreditPurchaseOutcome::PaymentRequired { payment_required, location, .. } = quote {
-    ///     // Save the location before signing the challenge held in payment_required.
+    /// if let CreditPurchaseOutcome::PaymentRequired { challenges, .. } = quote {
+    ///     // Pay one challenge from `challenges` and retry with the same idempotency key.
     /// }
     /// # Ok(()) }
     /// ```

@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-11-23T15:54:05+00:00",
+  "captured_at": "2026-12-01T08:17:46+00:00",
   "info": {
     "contact": {
       "email": "support@openrouter.ai",
@@ -14,11 +14,11 @@
     "title": "OpenRouter API",
     "version": "1.0.0"
   },
-  "operation_count": 176,
+  "operation_count": 177,
   "operations": [
     {
       "deprecated": false,
-      "fingerprint": "17342cd8f265408a",
+      "fingerprint": "0a328eb8dd04e2fa",
       "id": "DELETE /batches/{path_param_0}",
       "method": "DELETE",
       "operation_id": "deleteBatch",
@@ -250,7 +250,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "b758e75c2d7c06d2",
+      "fingerprint": "788f710fcfb37e42",
       "id": "GET /audio/speech/models",
       "method": "GET",
       "operation_id": "listSpeechModels",
@@ -261,7 +261,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "aeb05864d43fab11",
+      "fingerprint": "abbe372c5825749d",
       "id": "GET /audio/speech/models/{path_param_0}/{path_param_1}",
       "method": "GET",
       "operation_id": "getSpeechModel",
@@ -283,11 +283,22 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "79c90c3e2087b1f7",
+      "fingerprint": "d956e5706e647935",
       "id": "GET /batches/{path_param_0}",
       "method": "GET",
       "operation_id": "getBatches",
       "path": "/batches/{path_param_0}",
+      "tags": [
+        "Batch"
+      ]
+    },
+    {
+      "deprecated": false,
+      "fingerprint": "68759386c62f9179",
+      "id": "GET /batches/{path_param_0}/results",
+      "method": "GET",
+      "operation_id": "getBatchResults",
+      "path": "/batches/{path_param_0}/results",
       "tags": [
         "Batch"
       ]
@@ -305,7 +316,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "28059447b4f4e646",
+      "fingerprint": "b713246c95b81e65",
       "id": "GET /byok",
       "method": "GET",
       "operation_id": "listBYOKKeys",
@@ -316,7 +327,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "00ef9d759da672e3",
+      "fingerprint": "602121fb9dddaa60",
       "id": "GET /byok/{path_param_0}",
       "method": "GET",
       "operation_id": "getBYOKKey",
@@ -560,7 +571,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "bd77020618ffbc66",
+      "fingerprint": "6166fbabf1db4a19",
       "id": "GET /guardrails",
       "method": "GET",
       "operation_id": "listGuardrails",
@@ -593,7 +604,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "edde292b16933a8e",
+      "fingerprint": "33a5fd6b570467d0",
       "id": "GET /guardrails/policies/account",
       "method": "GET",
       "operation_id": "listAccountPolicies",
@@ -648,7 +659,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "f8335d5220872ea5",
+      "fingerprint": "59ef153cdf22fd53",
       "id": "GET /guardrails/policies/model-availability",
       "method": "GET",
       "operation_id": "listModelAvailabilityPolicies",
@@ -659,7 +670,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "0df5021a4f51c508",
+      "fingerprint": "16cd37690b26fa0f",
       "id": "GET /guardrails/policies/model-availability/{path_param_0}",
       "method": "GET",
       "operation_id": "getModelAvailabilityPolicy",
@@ -692,7 +703,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "eae10cab1cd7cf58",
+      "fingerprint": "e0f66f8352c40247",
       "id": "GET /guardrails/{path_param_0}",
       "method": "GET",
       "operation_id": "getGuardrail",
@@ -758,7 +769,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "e021291f85899751",
+      "fingerprint": "063f0c22908d696a",
       "id": "GET /keys",
       "method": "GET",
       "operation_id": "list",
@@ -1187,7 +1198,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "b9a33e172934d0bc",
+      "fingerprint": "b91f4c488c6e8926",
       "id": "PATCH /byok/{path_param_0}",
       "method": "PATCH",
       "operation_id": "updateBYOKKey",
@@ -1210,7 +1221,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "23b1479cf7200eb3",
+      "fingerprint": "ee07d14d9f22ed09",
       "id": "PATCH /guardrails/{path_param_0}",
       "method": "PATCH",
       "operation_id": "updateGuardrail",
@@ -1331,7 +1342,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "01b107e665a27a64",
+      "fingerprint": "8dac6de33eb1e394",
       "id": "POST /audio/speech",
       "method": "POST",
       "operation_id": "createAudioSpeech",
@@ -1375,7 +1386,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "7a71854ee85ba5b1",
+      "fingerprint": "2396999a61e19d90",
       "id": "POST /batches",
       "method": "POST",
       "operation_id": "createBatches",
@@ -1386,7 +1397,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "6ce3fd3b2c59af5f",
+      "fingerprint": "6e0e5ff7d1d5c2f5",
       "id": "POST /byok",
       "method": "POST",
       "operation_id": "createBYOKKey",
@@ -1430,7 +1441,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "000484c2b14ba5bd",
+      "fingerprint": "8abe7ec40e851e66",
       "id": "POST /credits/purchases",
       "method": "POST",
       "operation_id": "createCreditsPurchases",
@@ -1486,7 +1497,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "a146bcccc1929dd2",
+      "fingerprint": "6bb439414934a271",
       "id": "POST /guardrails",
       "method": "POST",
       "operation_id": "createGuardrail",
@@ -1497,7 +1508,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "5686210b592f43d6",
+      "fingerprint": "a4e475b52c542756",
       "id": "POST /guardrails/policies/account",
       "method": "POST",
       "operation_id": "createAccountPolicy",
@@ -1519,7 +1530,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "908b3e1e050b5dce",
+      "fingerprint": "dc73cb906cbf83db",
       "id": "POST /guardrails/policies/model-availability",
       "method": "POST",
       "operation_id": "createModelAvailabilityPolicy",
@@ -1662,7 +1673,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "a6ac263a35e2c4b0",
+      "fingerprint": "3d739501d2ac6fa8",
       "id": "POST /presets/{path_param_0}/responses",
       "method": "POST",
       "operation_id": "createPresetsResponses",
@@ -1761,7 +1772,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "24455504946a5f2b",
+      "fingerprint": "a86819fe227cd88f",
       "id": "POST /responses",
       "method": "POST",
       "operation_id": "createResponses",
@@ -1861,7 +1872,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "e11986251ca87269",
+      "fingerprint": "6ab3525459be85c1",
       "id": "PUT /guardrails/policies/account/{path_param_0}",
       "method": "PUT",
       "operation_id": "updateAccountPolicy",
@@ -1905,7 +1916,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "da4fa2e306d23a63",
+      "fingerprint": "f688b0aa96efad38",
       "id": "PUT /guardrails/policies/model-availability/{path_param_0}",
       "method": "PUT",
       "operation_id": "updateModelAvailabilityPolicy",

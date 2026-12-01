@@ -288,6 +288,9 @@ pub struct ListApiKeysParams {
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub include_expired: Option<bool>,
+    #[builder(setter(into, strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub creator_user_id: Option<String>,
 }
 
 impl ListApiKeysParams {
@@ -335,6 +338,7 @@ pub(crate) async fn list_api_keys_in_workspace_with_client(
             include_disabled,
             workspace_id: workspace_id.map(ToOwned::to_owned),
             include_expired: None,
+            creator_user_id: None,
         },
     )
     .await
@@ -359,6 +363,7 @@ pub(crate) async fn list_api_keys_with_params_with_client(
         && query.include_disabled.is_none()
         && query.workspace_id.is_none()
         && query.include_expired.is_none()
+        && query.creator_user_id.is_none()
     {
         req
     } else {

@@ -154,9 +154,15 @@ pub struct Guardrail {
     /// Whether the guardrail applies to first-party harness model traffic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enforce_first_party_harness_models: Option<bool>,
+    /// Whether requests may use provisional providers not yet reviewed by OpenRouter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow_provisional_providers: Option<bool>,
     /// Whether ZDR-only `google/*` requests may use endpoints that retain prompts for safety.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_safety_retention_google: Option<bool>,
+    /// Whether ZDR-only `openai/*` requests may use endpoints that retain prompts for safety.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow_safety_retention_openai: Option<bool>,
     /// Whether ZDR-only non-Google requests may use endpoints that retain prompts for safety.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_safety_retention_other: Option<bool>,
@@ -241,7 +247,13 @@ pub struct CreateGuardrailRequest {
     enforce_first_party_harness_models: Option<bool>,
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    allow_provisional_providers: Option<bool>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
     allow_safety_retention_google: Option<bool>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    allow_safety_retention_openai: Option<bool>,
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     allow_safety_retention_other: Option<bool>,
@@ -320,9 +332,17 @@ pub struct UpdateGuardrailRequest {
     #[builder(setter(strip_option), default)]
     enforce_first_party_harness_models: Option<bool>,
     #[builder(setter(custom), default)]
+    allow_provisional_providers: Option<bool>,
+    #[builder(setter(custom), default)]
+    clear_allow_provisional_providers: bool,
+    #[builder(setter(custom), default)]
     allow_safety_retention_google: Option<bool>,
     #[builder(setter(custom), default)]
     clear_allow_safety_retention_google: bool,
+    #[builder(setter(custom), default)]
+    allow_safety_retention_openai: Option<bool>,
+    #[builder(setter(custom), default)]
+    clear_allow_safety_retention_openai: bool,
     #[builder(setter(custom), default)]
     allow_safety_retention_other: Option<bool>,
     #[builder(setter(custom), default)]
@@ -354,7 +374,9 @@ crate::utils::deserialize_nullable_patch!(
         allowed_data_regions: Vec<String> => clear_allowed_data_regions,
         content_filter_builtins: Vec<ContentFilterBuiltinEntry> => clear_content_filter_builtins,
         content_filters: Vec<ContentFilterEntry> => clear_content_filters,
+        allow_provisional_providers: bool => clear_allow_provisional_providers,
         allow_safety_retention_google: bool => clear_allow_safety_retention_google,
+        allow_safety_retention_openai: bool => clear_allow_safety_retention_openai,
         allow_safety_retention_other: bool => clear_allow_safety_retention_other,
     }
 );
@@ -438,10 +460,20 @@ impl Serialize for UpdateGuardrailRequest {
         if let Some(value) = &self.enforce_first_party_harness_models {
             map.serialize_entry("enforce_first_party_harness_models", value)?;
         }
+        if self.clear_allow_provisional_providers {
+            map.serialize_entry("allow_provisional_providers", &Option::<bool>::None)?;
+        } else if let Some(value) = &self.allow_provisional_providers {
+            map.serialize_entry("allow_provisional_providers", value)?;
+        }
         if self.clear_allow_safety_retention_google {
             map.serialize_entry("allow_safety_retention_google", &Option::<bool>::None)?;
         } else if let Some(value) = &self.allow_safety_retention_google {
             map.serialize_entry("allow_safety_retention_google", value)?;
+        }
+        if self.clear_allow_safety_retention_openai {
+            map.serialize_entry("allow_safety_retention_openai", &Option::<bool>::None)?;
+        } else if let Some(value) = &self.allow_safety_retention_openai {
+            map.serialize_entry("allow_safety_retention_openai", value)?;
         }
         if self.clear_allow_safety_retention_other {
             map.serialize_entry("allow_safety_retention_other", &Option::<bool>::None)?;
@@ -483,6 +515,18 @@ impl UpdateGuardrailRequestBuilder {
         self
     }
 
+    pub fn allow_provisional_providers(&mut self, value: bool) -> &mut Self {
+        self.allow_provisional_providers = Some(Some(value));
+        self.clear_allow_provisional_providers = Some(false);
+        self
+    }
+
+    pub fn clear_allow_provisional_providers(&mut self) -> &mut Self {
+        self.allow_provisional_providers = Some(None);
+        self.clear_allow_provisional_providers = Some(true);
+        self
+    }
+
     pub fn allow_safety_retention_google(&mut self, value: bool) -> &mut Self {
         self.allow_safety_retention_google = Some(Some(value));
         self.clear_allow_safety_retention_google = Some(false);
@@ -492,6 +536,18 @@ impl UpdateGuardrailRequestBuilder {
     pub fn clear_allow_safety_retention_google(&mut self) -> &mut Self {
         self.allow_safety_retention_google = Some(None);
         self.clear_allow_safety_retention_google = Some(true);
+        self
+    }
+
+    pub fn allow_safety_retention_openai(&mut self, value: bool) -> &mut Self {
+        self.allow_safety_retention_openai = Some(Some(value));
+        self.clear_allow_safety_retention_openai = Some(false);
+        self
+    }
+
+    pub fn clear_allow_safety_retention_openai(&mut self) -> &mut Self {
+        self.allow_safety_retention_openai = Some(None);
+        self.clear_allow_safety_retention_openai = Some(true);
         self
     }
 

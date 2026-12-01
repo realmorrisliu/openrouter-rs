@@ -37,6 +37,50 @@ impl AccessPrograms {
     }
 }
 
+/// Server-side context management entry for `POST /responses`.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Builder)]
+#[builder(build_fn(error = "OpenRouterError"))]
+#[non_exhaustive]
+pub struct ResponsesContextManagement {
+    #[serde(rename = "type")]
+    #[builder(setter(into))]
+    pub strategy_type: String,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub compact_threshold: Option<u64>,
+    #[builder(setter(custom), default)]
+    #[serde(default, flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+impl ResponsesContextManagement {
+    pub fn builder() -> ResponsesContextManagementBuilder {
+        ResponsesContextManagementBuilder::default()
+    }
+
+    pub fn compaction(compact_threshold: Option<u64>) -> Self {
+        Self {
+            strategy_type: "compaction".to_string(),
+            compact_threshold,
+            extra: HashMap::new(),
+        }
+    }
+}
+
+impl ResponsesContextManagementBuilder {
+    pub fn extra(&mut self, extra: HashMap<String, Value>) -> &mut Self {
+        self.extra = Some(extra);
+        self
+    }
+
+    pub fn option(&mut self, key: impl Into<String>, value: Value) -> &mut Self {
+        self.extra
+            .get_or_insert_with(HashMap::new)
+            .insert(key.into(), value);
+        self
+    }
+}
+
 /// Request body for the OpenRouter Responses API (`POST /responses`).
 #[derive(Serialize, Deserialize, Debug, Clone, Builder)]
 #[builder(build_fn(error = "OpenRouterError"))]
@@ -205,6 +249,10 @@ pub struct ResponsesRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     cache_control: Option<CacheControl>,
 
+    #[builder(setter(custom), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    context_management: Option<Vec<ResponsesContextManagement>>,
+
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     trace: Option<TraceOptions>,
@@ -222,6 +270,7 @@ impl ResponsesRequestBuilder {
     strip_option_vec_setter!(modalities, String);
     strip_option_vec_setter!(include, String);
     strip_option_vec_setter!(plugins, Plugin);
+    strip_option_vec_setter!(context_management, ResponsesContextManagement);
 
     /// Add a single OpenRouter server tool to the request.
     pub fn server_tool(&mut self, tool: crate::types::ServerTool) -> &mut Self {
