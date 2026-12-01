@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-01
+
 ### Added
 - `client.batches().get_results(...)` with `BatchResultsParams` and `BatchResultsPageResponse` for paginated batch result retrieval (`GET /batches/{id}/results`).
 - `is_exclusive` on `ByokKey`, `CreateByokKeyRequest`, and `UpdateByokKeyRequest`.
