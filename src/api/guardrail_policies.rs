@@ -141,7 +141,13 @@ pub struct GuardrailModelAvailabilityPolicyConfig {
     pub enable_paid_model_training: Option<bool>,
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub allow_provisional_providers: Option<bool>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub allow_safety_retention_google: Option<bool>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allow_safety_retention_openai: Option<bool>,
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub allow_safety_retention_other: Option<bool>,

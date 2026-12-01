@@ -39,6 +39,8 @@ pub struct ByokKey {
     #[serde(default)]
     pub is_byok_only: bool,
     #[serde(default)]
+    pub is_exclusive: bool,
+    #[serde(default)]
     pub is_required: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub declared_zdr: Option<bool>,
@@ -97,6 +99,9 @@ pub struct CreateByokKeyRequest {
     pub is_byok_only: Option<bool>,
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_exclusive: Option<bool>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub is_required: Option<bool>,
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -150,6 +155,8 @@ pub struct UpdateByokKeyRequest {
     #[builder(setter(strip_option), default)]
     pub is_byok_only: Option<bool>,
     #[builder(setter(strip_option), default)]
+    pub is_exclusive: Option<bool>,
+    #[builder(setter(strip_option), default)]
     pub is_required: Option<bool>,
     #[builder(setter(custom), default)]
     pub declared_zdr: Option<bool>,
@@ -170,6 +177,7 @@ crate::utils::deserialize_nullable_patch!(
         disabled: bool,
         is_fallback: bool,
         is_byok_only: bool,
+        is_exclusive: bool,
         is_required: bool,
     },
     {
@@ -219,6 +227,9 @@ impl Serialize for UpdateByokKeyRequest {
         }
         if let Some(value) = &self.is_byok_only {
             map.serialize_entry("is_byok_only", value)?;
+        }
+        if let Some(value) = &self.is_exclusive {
+            map.serialize_entry("is_exclusive", value)?;
         }
         if let Some(value) = &self.is_required {
             map.serialize_entry("is_required", value)?;

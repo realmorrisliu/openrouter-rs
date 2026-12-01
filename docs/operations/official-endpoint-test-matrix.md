@@ -1,6 +1,6 @@
 # Official Endpoint Test Matrix
 
-Snapshot date: 2026-11-23
+Snapshot date: 2026-12-01
 Source of truth: `https://openrouter.ai/openapi.json` (method+path extracted from latest spec)  
 Tracked baseline: `specs/openrouter/openapi-baseline.json`  
 Weekly drift workflow: `.github/workflows/openapi-drift.yml`
@@ -21,9 +21,9 @@ change.
 
 ## Coverage Summary
 
-- Official OpenAPI endpoints: `176` method+path entries.
-- SDK implementation coverage (`src/api` + domain client): `165 / 176` (`93.8%`).
-- Live integration coverage (`tests/integration`): `32 / 176` endpoints currently exercised.
+- Official OpenAPI endpoints: `177` method+path entries.
+- SDK implementation coverage (`src/api` + domain client): `166 / 177` (`93.8%`).
+- Live integration coverage (`tests/integration`): `32 / 177` endpoints currently exercised.
   - Covered live now: `GET /oauth/jwks`, `POST /chat/completions`, `POST /messages`, `POST /responses`, `POST /embeddings`, `POST /rerank`, `GET /key`, `GET /models`, `GET /models/user`, `GET /models/count`, `GET /models/{author}/{slug}/endpoints`, `GET /providers`, `GET /endpoints/zdr`, `GET /embeddings/models`, `GET /keys`, `POST /keys`, `GET /keys/{hash}`, `PATCH /keys/{hash}`, `DELETE /keys/{hash}`, `GET /guardrails`, `POST /guardrails`, `GET /guardrails/{id}`, `PATCH /guardrails/{id}`, `DELETE /guardrails/{id}`, `GET /organization/members`, `GET /tools`, `GET /tools/{name}`, `GET /audio/speech/models`, `GET /audio/speech/models/{author}/{slug}`, `GET /credits/purchases`, `GET /credits/purchases/setup`, `GET /credits/purchases/SKILL.md`
 
 Chat response regression coverage:
@@ -35,6 +35,8 @@ Chat response regression coverage:
 - Issues #259/#260: local serde/request tests cover non-streaming assistant-message replay (including null content, signed/encrypted reasoning and modeled metadata), getter behavior for streaming/legacy choices, and optional prompt-cache usage in both response envelopes. Regression coverage also verifies all four official reasoning variants across message replay and both chat stream adapters. The streaming tool example has a local test for ordered multi-chunk replay, including repeated reasoning indices. No new endpoint or live qualification is claimed. The CLI has no chat command consuming these types.
 
 Drift review note:
+
+- Issue #312 (2026-12-01) accepts the added operation `GET /batches/{id}/results` via `client.batches().get_results(...)` (with `BatchResultsParams` and `BatchResultsPageResponse`, local HTTP path, encoding, and pagination coverage in `tests/unit/openapi_issue_312.rs`; no live coverage yet). Also accepted: BYOK `is_exclusive` (`ByokKey`, `CreateByokKeyRequest`, `UpdateByokKeyRequest`), `allow_provisional_providers` and `allow_safety_retention_openai` on guardrails and `GuardrailModelAvailabilityPolicyConfig` (including clearable null semantics on `UpdateGuardrailRequest`), `ListApiKeysParams::creator_user_id` on `GET /keys`, `SpeechResponseFormat::Wav` plus `SpeechOutputDelivery` / `SpeechOutput` / `SpeechUrlResponse` on `client.audio().speech().create_with_delivery(...)`, and `ResponsesRequest::context_management` (`ResponsesContextManagement`) shared with `POST /presets/{slug}/responses`. Already covered through flexible surfaces: `SpeechOutputModality.languages` via `SpeechModality::capabilities["languages"]`, Responses `OutputItemToolSearchCall` via `ResponsesResponse::output` / `ResponsesStreamEvent::data`, Batch `/v1/images/generations` and result bodies via `endpoint: String` / `Value`, `POST /credits/purchases` `503` recovery metadata (`error.metadata.purchase_id`) via `ApiErrorContext::metadata`, and OpenAPI spec metadata cleanups (global header parameter extraction, `/external-users*` tag/group cleanup, and redundant `"nullable": true` removals on `BaseResponsesResult`, `DefaultParameters`, and `TopProviderInfo` already represented via `Option` / `Value`). Upstream also narrowed `POST /credits/purchases` back to MPP-only in the OpenAPI spec; optional `CreateCreditPurchaseRequest::protocol` and `CreditPurchaseOutcome` x402 compatibility fields remain non-breakingly retained while docs emphasize the canonical MPP flow. CLI audit: no CLI flags, commands, or snapshots changed.
 
 - Issue #309 (2026-11-23) accepts all three changed operations. Local HTTP tests cover the x402 challenge and its purchase URL, signed retry, settlement receipt and receipt-free recovery on `POST /credits/purchases`. The ordinary and preset Messages routes share request-history support for `tool_search_tool_result`, with serde tests for tool references, errors and cache control. Purchase tests use a local server without transferring funds.
 
@@ -197,6 +199,7 @@ Legend:
 | `GET /batches` | `client.batches().list(...)` | Yes | Path | No | P1 |
 | `POST /batches` | `client.batches().create(...)` | Yes | Contract | No | P1 |
 | `GET /batches/{id}` | `client.batches().get(...)` | Yes | Contract | No | P1 |
+| `GET /batches/{id}/results` | `client.batches().get_results(...)` | Yes | Path | No | P1 |
 | `DELETE /batches/{id}` | `client.batches().delete(...)` | Yes | Contract | No | P1 |
 | `GET /key` | `client.management().get_current_api_key_info()` | Yes | Contract | Yes | Keep |
 | `GET /keys` | `client.management().list_api_keys(...)` / `client.management().list_api_keys_in_workspace(...)` | Yes | Path | Yes | Keep |
