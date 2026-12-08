@@ -7,8 +7,7 @@
         "name": "X-OpenRouter-Categories",
         "schema": {
           "type": "string"
-        },
-        "x-speakeasy-name-override": "appCategories"
+        }
       },
       "AppDisplayName": {
         "description": "The app display name allows you to customize how your app appears in OpenRouter's dashboard.\n",
@@ -16,8 +15,7 @@
         "name": "X-OpenRouter-Title",
         "schema": {
           "type": "string"
-        },
-        "x-speakeasy-name-override": "appTitle"
+        }
       },
       "AppIdentifier": {
         "description": "The app identifier should be your app's URL and is used as the primary identifier for rankings.\nThis is used to track API usage per application.\n",
@@ -7511,8 +7509,7 @@
             "type": "integer"
           },
           "error": {
-            "$ref": "#/components/schemas/ResponsesErrorField",
-            "nullable": true
+            "$ref": "#/components/schemas/ResponsesErrorField"
           },
           "frequency_penalty": {
             "format": "double",
@@ -7525,22 +7522,18 @@
             "type": "string"
           },
           "incomplete_details": {
-            "$ref": "#/components/schemas/IncompleteDetails",
-            "nullable": true
+            "$ref": "#/components/schemas/IncompleteDetails"
           },
           "instructions": {
-            "$ref": "#/components/schemas/BaseInputs",
-            "nullable": true
+            "$ref": "#/components/schemas/BaseInputs"
           },
           "max_output_tokens": {
-            "nullable": true,
             "type": [
               "integer",
               "null"
             ]
           },
           "max_tool_calls": {
-            "nullable": true,
             "type": [
               "integer",
               "null"
@@ -7658,8 +7651,7 @@
             "$ref": "#/components/schemas/PromptCacheOptions"
           },
           "reasoning": {
-            "$ref": "#/components/schemas/BaseReasoningConfig",
-            "nullable": true
+            "$ref": "#/components/schemas/BaseReasoningConfig"
           },
           "safety_identifier": {
             "type": [
@@ -7684,8 +7676,7 @@
             ]
           },
           "text": {
-            "$ref": "#/components/schemas/TextConfig",
-            "nullable": true
+            "$ref": "#/components/schemas/TextConfig"
           },
           "tool_choice": {
             "$ref": "#/components/schemas/OpenAIResponsesToolChoice"
@@ -7809,7 +7800,6 @@
             "type": "array"
           },
           "top_logprobs": {
-            "nullable": true,
             "type": "integer"
           },
           "top_p": {
@@ -7820,8 +7810,7 @@
             ]
           },
           "truncation": {
-            "$ref": "#/components/schemas/Truncation",
-            "nullable": true
+            "$ref": "#/components/schemas/Truncation"
           },
           "usage": {
             "$ref": "#/components/schemas/OpenAIResponsesUsage"
@@ -18622,7 +18611,6 @@
         "properties": {
           "frequency_penalty": {
             "format": "double",
-            "nullable": true,
             "type": [
               "number",
               "null"
@@ -18630,7 +18618,6 @@
           },
           "presence_penalty": {
             "format": "double",
-            "nullable": true,
             "type": [
               "number",
               "null"
@@ -18638,7 +18625,6 @@
           },
           "repetition_penalty": {
             "format": "double",
-            "nullable": true,
             "type": [
               "number",
               "null"
@@ -18646,7 +18632,6 @@
           },
           "temperature": {
             "format": "double",
-            "nullable": true,
             "type": [
               "number",
               "null"
@@ -18660,7 +18645,6 @@
           },
           "top_p": {
             "format": "double",
-            "nullable": true,
             "type": [
               "number",
               "null"
@@ -56136,7 +56120,6 @@
           "context_length": {
             "description": "Context length from the top provider",
             "example": 8192,
-            "nullable": true,
             "type": [
               "integer",
               "null"
@@ -56150,7 +56133,6 @@
           "max_completion_tokens": {
             "description": "Maximum completion tokens from the top provider. Input and output tokens share the context window, so the effective maximum output for a request is further limited by the context remaining after input tokens.",
             "example": 4096,
-            "nullable": true,
             "type": [
               "integer",
               "null"
@@ -60216,7 +60198,7 @@
             "type": "string"
           },
           "generate_audio": {
-            "description": "Whether the model generates audio alongside video by default (models with always-on audio report true here and omit generate_audio from output_modalities supported_parameters)",
+            "description": "Whether the model supports generating audio alongside video",
             "type": [
               "boolean",
               "null"
@@ -66411,6 +66393,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -69353,6 +69336,7 @@
               "example": 0,
               "maximum": 100,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -69810,6 +69794,7 @@
               "example": 0,
               "maximum": 5000,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -70618,6 +70603,7 @@
               "description": "Number of records to skip for pagination. When both offset and limit are omitted, the full list is returned",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -71012,6 +70998,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -71164,9 +71151,9 @@
         },
         "summary": "List registered external users",
         "tags": [
-          "External Users",
-          "End Users"
+          "External Users"
         ],
+        "x-speakeasy-group": "externalUsers",
         "x-speakeasy-name-override": "list",
         "x-speakeasy-pagination": {
           "inputs": [
@@ -71316,9 +71303,9 @@
         },
         "summary": "Register an external user",
         "tags": [
-          "External Users",
-          "End Users"
+          "External Users"
         ],
+        "x-speakeasy-group": "externalUsers",
         "x-speakeasy-name-override": "create"
       }
     },
@@ -71413,9 +71400,9 @@
         },
         "summary": "Deactivate a registered external user",
         "tags": [
-          "External Users",
-          "End Users"
+          "External Users"
         ],
+        "x-speakeasy-group": "externalUsers",
         "x-speakeasy-name-override": "delete"
       },
       "get": {
@@ -71539,9 +71526,9 @@
         },
         "summary": "Get a registered external user",
         "tags": [
-          "External Users",
-          "End Users"
+          "External Users"
         ],
+        "x-speakeasy-group": "externalUsers",
         "x-speakeasy-name-override": "get"
       },
       "parameters": [
@@ -71673,9 +71660,9 @@
         },
         "summary": "Update a registered external user",
         "tags": [
-          "External Users",
-          "End Users"
+          "External Users"
         ],
+        "x-speakeasy-group": "externalUsers",
         "x-speakeasy-name-override": "update"
       }
     },
@@ -73412,6 +73399,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -73741,6 +73729,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -73931,6 +73920,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -74119,6 +74109,7 @@
               "description": "Number of records to skip for pagination. When both offset and limit are omitted, the full list is returned",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": "integer"
             }
           },
@@ -75986,6 +75977,7 @@
               "description": "Number of records to skip for pagination. When both offset and limit are omitted, the full list is returned",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": "integer"
             }
           },
@@ -76708,6 +76700,7 @@
               "description": "Number of records to skip for pagination. When both offset and limit are omitted, the full list is returned",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": "integer"
             }
           },
@@ -77430,6 +77423,7 @@
               "description": "Number of records to skip for pagination. When both offset and limit are omitted, the full list is returned",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": "integer"
             }
           },
@@ -78152,6 +78146,7 @@
               "description": "Number of records to skip for pagination. When both offset and limit are omitted, the full list is returned",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": "integer"
             }
           },
@@ -79327,6 +79322,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -79780,6 +79776,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -81284,6 +81281,7 @@
               "description": "Number of API keys to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -83857,6 +83855,7 @@
               "description": "Number of records to skip for pagination. When both offset and limit are omitted, the full list is returned",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -84962,6 +84961,7 @@
               "description": "Number of records to skip for pagination. When both offset and limit are omitted, the full list is returned",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -85650,6 +85650,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -86400,6 +86401,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -86874,6 +86876,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -88222,6 +88225,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -92166,6 +92170,7 @@
               "description": "Number of records to skip for pagination. When both offset and limit are omitted, the full list is returned",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -92773,6 +92778,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -93414,6 +93420,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -94480,6 +94487,7 @@
               "description": "Number of records to skip for pagination. When both offset and limit are omitted, the full list is returned",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -95200,6 +95208,7 @@
               "example": 0,
               "maximum": 10000,
               "minimum": 0,
+              "nullable": false,
               "type": "integer"
             }
           }
@@ -95556,6 +95565,7 @@
               "example": 0,
               "maximum": 10000,
               "minimum": 0,
+              "nullable": false,
               "type": "integer"
             }
           }
@@ -96948,6 +96958,7 @@
               "example": 0,
               "maximum": 10000,
               "minimum": 0,
+              "nullable": false,
               "type": "integer"
             }
           }
@@ -98651,6 +98662,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -99365,6 +99377,7 @@
               "description": "Number of records to skip for pagination",
               "example": 0,
               "minimum": 0,
+              "nullable": false,
               "type": [
                 "integer",
                 "null"
@@ -100539,12 +100552,9 @@
       "name": "alpha.extractions"
     },
     {
-      "description": "Deprecated alias of responses. Use responses instead; scheduled for removal (sunset date TBD).",
+      "deprecated": true,
+      "description": "Deprecated alias for responses endpoints. Use responses instead. Scheduled for removal (sunset date TBD).",
       "name": "beta.responses"
-    },
-    {
-      "description": "Deprecated alias of externalUsers. Use externalUsers instead; scheduled for removal (sunset date TBD).",
-      "name": "End Users"
     }
   ]
 }
