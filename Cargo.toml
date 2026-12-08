@@ -39,7 +39,7 @@ serde_urlencoded = "0.7.1"
 # Patched origin handling for downstream consumers (RUSTSEC-2026-0592).
 url = "2.5.9"
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde_json = "1.0.157"
 tokio = { version = "1", features = ["io-util"] }
 tokio-util = { version = "0.7", features = ["io"] }
 thiserror = "1.0"
