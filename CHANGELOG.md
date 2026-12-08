@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-08
+
 ### Added
 
 - Batch cancellation, public transcription model discovery, and paginated rerank model discovery.
