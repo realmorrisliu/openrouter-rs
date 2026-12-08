@@ -337,6 +337,22 @@ pub(crate) async fn get_with_client(
     .await
 }
 
+pub(crate) async fn cancel_with_client(
+    ctx: &RequestContext<'_>,
+    batch_id: &str,
+) -> Result<Batch, OpenRouterError> {
+    let id = crate::utils::encoded_path_segment(batch_id)?;
+    let url = format!("{}/batches/{id}/cancel", ctx.base_url);
+    let req = request::with_client_request_headers(
+        request::post(ctx.http_client, &url),
+        ctx.credential,
+        ctx.x_title,
+        ctx.http_referer,
+        ctx.app_categories,
+    )?;
+    parse(req.send().await?).await
+}
+
 pub(crate) async fn get_results_with_client(
     ctx: &RequestContext<'_>,
     batch_id: &str,

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Batch cancellation, public transcription model discovery, and paginated rerank model discovery.
+- Management-key operations for workspace capacity policies, SCIM group policy assignments and opt-outs, and SCIM organization role mappings. Existing budget, model-availability, and moderation policy creation can move existing assignments.
+- API key tags on create, list, get, and update, plus tag filters and analytics tag-key grouping.
+- Speech video references, word and character timings, track separation, and SSE delivery. Messages supports MCP server configuration and MCP tool blocks in conversation history.
+- TEE routing preferences, image-only generation requests, video task selection, model modality and open weight metadata, generation billed duration, and organization-member external IDs.
+
+### Security
+
+- Require `serde_json` 1.0.157 or later for RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
+
+### Removed
+
+- `ExternalApiKeyIdentity::api_key`, which upstream removed from API key creation. Use `ExternalApiKeyIdentity::new(user)`.
+
 ## [0.26.1] - 2026-12-01
 
 ### Added

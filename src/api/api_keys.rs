@@ -11,6 +11,8 @@ use crate::{
 #[derive(Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ApiKey {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<ApiKeyTag>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_used_at: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -154,11 +156,31 @@ pub(crate) fn serialize_limit<S: serde::Serializer>(
         .serialize(serializer)
 }
 
+/// A tag attached to an API key. A tag can have a key without a value.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ApiKeyTag {
+    pub key: String,
+    pub value: Option<String>,
+}
+
+impl ApiKeyTag {
+    pub fn new(key: impl Into<String>, value: Option<String>) -> Self {
+        Self {
+            key: key.into(),
+            value,
+        }
+    }
+}
+
 /// API key creation options, including external identity binding.
 #[derive(Serialize, Deserialize, Debug, Clone, derive_builder::Builder)]
 #[builder(build_fn(error = "OpenRouterError"))]
 #[non_exhaustive]
 pub struct CreateApiKeyRequest {
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<ApiKeyTag>>,
     #[builder(setter(into))]
     pub name: String,
     #[builder(default, setter(strip_option))]
@@ -183,17 +205,12 @@ impl CreateApiKeyRequest {
 #[non_exhaustive]
 pub struct ExternalApiKeyIdentity {
     pub user: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub api_key: Option<String>,
 }
 
 crate::utils::debug_public_fields!(ExternalApiKeyIdentity, user);
 impl ExternalApiKeyIdentity {
     pub fn new(user: impl Into<String>) -> Self {
-        Self {
-            user: user.into(),
-            api_key: None,
-        }
+        Self { user: user.into() }
     }
 }
 
@@ -202,6 +219,8 @@ impl ExternalApiKeyIdentity {
 #[builder(build_fn(error = "OpenRouterError"))]
 #[non_exhaustive]
 pub struct UpdateApiKeyRequest {
+    #[builder(setter(strip_option), default)]
+    pub tags: Option<Vec<ApiKeyTag>>,
     #[builder(setter(into, strip_option), default)]
     pub name: Option<String>,
     #[builder(setter(strip_option), default)]
@@ -220,6 +239,7 @@ crate::utils::deserialize_nullable_patch!(
         name: String,
         disabled: bool,
         workspace_id: String,
+        tags: Vec<ApiKeyTag>,
     },
     {
         limit: f64 => clear_limit,
@@ -246,6 +266,9 @@ impl Serialize for UpdateApiKeyRequest {
         }
         if let Some(value) = &self.workspace_id {
             map.serialize_entry("workspace_id", value)?;
+        }
+        if let Some(value) = &self.tags {
+            map.serialize_entry("tags", value)?;
         }
         map.end()
     }
@@ -276,6 +299,9 @@ impl UpdateApiKeyRequest {
 #[builder(build_fn(error = "OpenRouterError"))]
 #[non_exhaustive]
 pub struct ListApiKeysParams {
+    #[builder(setter(into, strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tag: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[builder(setter(strip_option), default)]
     pub offset: Option<u32>,
@@ -339,6 +365,7 @@ pub(crate) async fn list_api_keys_in_workspace_with_client(
             workspace_id: workspace_id.map(ToOwned::to_owned),
             include_expired: None,
             creator_user_id: None,
+            tag: None,
         },
     )
     .await
@@ -364,6 +391,7 @@ pub(crate) async fn list_api_keys_with_params_with_client(
         && query.workspace_id.is_none()
         && query.include_expired.is_none()
         && query.creator_user_id.is_none()
+        && query.tag.is_none()
     {
         req
     } else {
@@ -392,6 +420,7 @@ pub(crate) async fn create_api_key_in_workspace_with_client(
         limit,
         workspace_id: workspace_id.map(ToOwned::to_owned),
         external: None,
+        tags: None,
     };
     create_api_key_with_options_with_client(ctx, &request).await
 }

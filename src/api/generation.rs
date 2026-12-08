@@ -62,6 +62,8 @@ pub struct ProviderResponse {
 #[derive(Serialize, Deserialize, Debug)]
 #[non_exhaustive]
 pub struct GenerationData {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub billed_duration_ms: Option<u64>,
     pub id: String,
     pub total_cost: f64,
     pub created_at: String,

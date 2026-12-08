@@ -106,6 +106,24 @@ impl From<Vec<AnthropicContentPart>> for AnthropicMessageContent {
 #[non_exhaustive]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum AnthropicContentPart {
+    McpToolUse {
+        id: String,
+        name: String,
+        server_name: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        input: Option<Value>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        cache_control: Option<CacheControl>,
+    },
+    McpToolResult {
+        tool_use_id: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        content: Option<AnthropicMessageContent>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        is_error: Option<bool>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        cache_control: Option<CacheControl>,
+    },
     ToolSearchToolResult {
         tool_use_id: String,
         content: Value,
@@ -529,6 +547,9 @@ impl AnthropicOutputConfig {
 #[builder(build_fn(error = "OpenRouterError"))]
 #[non_exhaustive]
 pub struct AnthropicMessagesRequest {
+    #[builder(setter(custom), default)]
+    mcp_servers: Option<Vec<AnthropicMcpServer>>,
+
     #[builder(setter(into))]
     model: String,
 
@@ -606,8 +627,62 @@ pub struct AnthropicMessagesRequest {
     deferred_tools: Option<Value>,
 }
 
+/// An MCP server made available to a Messages request.
+#[derive(Serialize, Deserialize, Clone)]
+#[non_exhaustive]
+pub struct AnthropicMcpServer {
+    #[serde(rename = "type")]
+    server_type: String,
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub authorization_token: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connection_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tool_configuration: Option<AnthropicMcpToolConfiguration>,
+}
+
+crate::utils::debug_public_fields!(AnthropicMcpServer, name, connection_id, tool_configuration);
+
+impl AnthropicMcpServer {
+    pub fn url(name: impl Into<String>, url: impl Into<String>) -> Self {
+        Self {
+            server_type: "url".to_string(),
+            name: name.into(),
+            url: Some(url.into()),
+            authorization_token: None,
+            connection_id: None,
+            tool_configuration: None,
+        }
+    }
+
+    /// Use a stored workspace connection when the workspace supports it.
+    pub fn connection(name: impl Into<String>, connection_id: impl Into<String>) -> Self {
+        Self {
+            server_type: "url".to_string(),
+            name: name.into(),
+            url: None,
+            authorization_token: None,
+            connection_id: Some(connection_id.into()),
+            tool_configuration: None,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Default)]
+#[non_exhaustive]
+pub struct AnthropicMcpToolConfiguration {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allowed_tools: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+}
+
 #[derive(Deserialize)]
 struct AnthropicMessagesRequestWire {
+    mcp_servers: Option<Vec<AnthropicMcpServer>>,
     model: String,
     max_tokens: u32,
     messages: Vec<AnthropicMessage>,
@@ -652,6 +727,7 @@ impl<'de> Deserialize<'de> for AnthropicMessagesRequest {
         })?;
 
         Ok(Self {
+            mcp_servers: wire.mcp_servers,
             deferred_tools: wire.deferred_tools,
             model: wire.model,
             max_tokens: wire.max_tokens,
@@ -754,6 +830,7 @@ impl Serialize for AnthropicMessagesRequest {
     {
         let mut map = serde_json::Map::new();
 
+        insert_json_option::<_, S::Error>(&mut map, "mcp_servers", &self.mcp_servers)?;
         insert_json_option::<_, S::Error>(&mut map, "deferred_tools", &self.deferred_tools)?;
         insert_json_field::<_, S::Error>(&mut map, "model", &self.model)?;
         insert_json_field::<_, S::Error>(&mut map, "max_tokens", &self.max_tokens)?;
@@ -797,6 +874,7 @@ impl Serialize for AnthropicMessagesRequest {
 }
 
 impl AnthropicMessagesRequestBuilder {
+    strip_option_vec_setter!(mcp_servers, AnthropicMcpServer);
     strip_option_vec_setter!(stop_sequences, String);
     strip_option_vec_setter!(tools, AnthropicTool);
     strip_option_vec_setter!(server_tools, crate::types::ServerTool);

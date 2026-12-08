@@ -298,6 +298,15 @@ impl BatchesClient<'_> {
         )
         .await
     }
+    /// Ask the provider to cancel a running batch. The returned status can still be `in_progress`.
+    pub async fn cancel(&self, batch_id: &str) -> Result<batches::Batch, OpenRouterError> {
+        batches::cancel_with_client(
+            &self.client.request_context(self.client.require_api_key()?),
+            batch_id,
+        )
+        .await
+    }
+
     /// Fetch a cursor-paginated page of results for a finished batch (`GET /batches/{id}/results`).
     pub async fn get_results(
         &self,
@@ -615,6 +624,20 @@ pub struct RerankClient<'a> {
 }
 
 impl<'a> RerankClient<'a> {
+    /// List rerank models, optionally paginated.
+    pub async fn list_models(
+        &self,
+        pagination: Option<PaginationOptions>,
+    ) -> Result<Vec<models::Model>, OpenRouterError> {
+        rerank::list_models_with_client(
+            &self
+                .client
+                .request_context(self.client.api_key.as_deref().unwrap_or_default()),
+            pagination,
+        )
+        .await
+    }
+
     /// Create a rerank result set (`POST /rerank`).
     pub async fn create(
         &self,
@@ -680,7 +703,19 @@ impl<'a> SpeechClient<'a> {
         .await
     }
 
-    /// Create speech audio returning either raw bytes or a signed URL (`POST /audio/speech`).
+    /// Stream speech as SSE events (`POST /audio/speech`).
+    pub async fn create_stream(
+        &self,
+        request: &audio::SpeechRequest,
+    ) -> Result<audio::SpeechEventStream, OpenRouterError> {
+        audio::stream_speech_with_client(
+            &self.client.request_context(self.client.require_api_key()?),
+            request,
+        )
+        .await
+    }
+
+    /// Create speech and parse audio, signed URLs, inline timings or separated tracks.
     pub async fn create_with_delivery(
         &self,
         request: &audio::SpeechRequest,
@@ -703,6 +738,26 @@ pub struct TranscriptionsClient<'a> {
 }
 
 impl<'a> TranscriptionsClient<'a> {
+    /// List models in the public transcription catalog.
+    pub async fn list_models(&self) -> Result<Vec<audio::TranscriptionModel>, OpenRouterError> {
+        audio::list_audio_models(&self.client.request_context(""), audio::TRANSCRIPTIONS_PATH).await
+    }
+
+    /// Get one transcription model with its endpoint capabilities.
+    pub async fn get_model(
+        &self,
+        author: &str,
+        slug: &str,
+    ) -> Result<audio::TranscriptionModel, OpenRouterError> {
+        audio::get_audio_model(
+            &self.client.request_context(""),
+            audio::TRANSCRIPTIONS_PATH,
+            author,
+            slug,
+        )
+        .await
+    }
+
     /// Create an audio transcription (`POST /audio/transcriptions`).
     pub async fn create(
         &self,
@@ -1516,6 +1571,40 @@ impl<'a> ManagementClient<'a> {
     }
 
     /// List SCIM group mappings (`GET /scim/group-mappings`).
+    /// List SCIM organization role mappings and whether mapping is enabled.
+    pub async fn list_scim_organization_role_mappings(
+        &self,
+    ) -> Result<scim::ListScimOrganizationRoleMappingsResponse, OpenRouterError> {
+        scim::list_scim_organization_role_mappings_with_client(
+            &self.client.request_context(self.management_key()?),
+        )
+        .await
+    }
+
+    /// Map a SCIM group to an organization role for subsequent syncs.
+    pub async fn create_scim_organization_role_mapping(
+        &self,
+        request: &scim::CreateScimOrganizationRoleMappingRequest,
+    ) -> Result<scim::ScimOrganizationRoleMapping, OpenRouterError> {
+        scim::create_scim_organization_role_mapping_with_client(
+            &self.client.request_context(self.management_key()?),
+            request,
+        )
+        .await
+    }
+
+    /// Delete a SCIM organization role mapping.
+    pub async fn delete_scim_organization_role_mapping(
+        &self,
+        id: &str,
+    ) -> Result<bool, OpenRouterError> {
+        scim::delete_scim_organization_role_mapping_with_client(
+            &self.client.request_context(self.management_key()?),
+            id,
+        )
+        .await
+    }
+
     pub async fn list_scim_group_mappings(
         &self,
         pagination: Option<PaginationOptions>,
@@ -2386,6 +2475,138 @@ impl<'a> ManagementClient<'a> {
         guardrail_policies::delete_account_guardrail_policy_with_client(
             &self.client.request_context(self.management_key()?),
             id,
+        )
+        .await
+    }
+
+    /// List workspace capacity policies.
+    pub async fn list_capacity_policies(
+        &self,
+        workspace_id: &str,
+        pagination: Option<PaginationOptions>,
+    ) -> Result<guardrail_policies::GuardrailCapacityPolicyList, OpenRouterError> {
+        guardrail_policies::list_capacity_policies_with_client(
+            &self.client.request_context(self.management_key()?),
+            workspace_id,
+            pagination,
+        )
+        .await
+    }
+
+    /// Get a workspace capacity policy and its assignments.
+    pub async fn get_capacity_policy(
+        &self,
+        id: &str,
+        workspace_id: &str,
+    ) -> Result<guardrail_policies::GuardrailCapacityPolicyDetail, OpenRouterError> {
+        guardrail_policies::get_capacity_policy_with_client(
+            &self.client.request_context(self.management_key()?),
+            id,
+            workspace_id,
+        )
+        .await
+    }
+
+    /// Create a workspace capacity policy.
+    pub async fn create_capacity_policy(
+        &self,
+        request: &guardrail_policies::CreateGuardrailCapacityPolicyRequest,
+    ) -> Result<guardrail_policies::GuardrailCapacityPolicy, OpenRouterError> {
+        guardrail_policies::create_capacity_policy_with_client(
+            &self.client.request_context(self.management_key()?),
+            request,
+        )
+        .await
+    }
+
+    /// Replace a workspace capacity policy.
+    pub async fn update_capacity_policy(
+        &self,
+        id: &str,
+        request: &guardrail_policies::UpdateGuardrailCapacityPolicyRequest,
+    ) -> Result<guardrail_policies::GuardrailCapacityPolicy, OpenRouterError> {
+        guardrail_policies::update_capacity_policy_with_client(
+            &self.client.request_context(self.management_key()?),
+            id,
+            request,
+        )
+        .await
+    }
+
+    /// Delete a workspace capacity policy.
+    pub async fn delete_capacity_policy(
+        &self,
+        id: &str,
+        workspace_id: &str,
+    ) -> Result<bool, OpenRouterError> {
+        guardrail_policies::delete_capacity_policy_with_client(
+            &self.client.request_context(self.management_key()?),
+            id,
+            workspace_id,
+        )
+        .await
+    }
+
+    /// List guardrail assignments for SCIM group mappings.
+    pub async fn list_scim_group_policy_assignments(
+        &self,
+    ) -> Result<Vec<guardrail_policies::ScimGroupPolicyAssignment>, OpenRouterError> {
+        guardrail_policies::list_scim_group_policy_assignments_with_client(
+            &self.client.request_context(self.management_key()?),
+        )
+        .await
+    }
+
+    /// Get the policies assigned to one SCIM group mapping.
+    pub async fn get_scim_group_policy_assignment(
+        &self,
+        mapping_id: &str,
+    ) -> Result<guardrail_policies::ScimGroupPolicyAssignment, OpenRouterError> {
+        guardrail_policies::get_scim_group_policy_assignment_with_client(
+            &self.client.request_context(self.management_key()?),
+            mapping_id,
+        )
+        .await
+    }
+
+    /// Attach or detach policies from a SCIM group mapping.
+    pub async fn update_scim_group_policy_assignment(
+        &self,
+        mapping_id: &str,
+        request: &guardrail_policies::UpdateScimGroupPolicyAssignmentRequest,
+    ) -> Result<guardrail_policies::ScimGroupPolicyAssignment, OpenRouterError> {
+        guardrail_policies::update_scim_group_policy_assignment_with_client(
+            &self.client.request_context(self.management_key()?),
+            mapping_id,
+            request,
+        )
+        .await
+    }
+
+    /// List members opted out of policy assignments from a SCIM group mapping.
+    pub async fn list_scim_group_policy_opt_outs(
+        &self,
+        mapping_id: &str,
+    ) -> Result<Vec<guardrail_policies::ScimGroupPolicyOptOut>, OpenRouterError> {
+        guardrail_policies::list_scim_group_policy_opt_outs_with_client(
+            &self.client.request_context(self.management_key()?),
+            mapping_id,
+        )
+        .await
+    }
+
+    /// Remove a member’s opt-out from one policy type on a SCIM group mapping.
+    pub async fn delete_scim_group_policy_opt_out(
+        &self,
+        mapping_id: &str,
+        user_id: &str,
+        policy_type: guardrail_policies::GuardrailPolicyType,
+    ) -> Result<bool, OpenRouterError> {
+        guardrail_policies::delete_scim_group_policy_opt_out_with_client(
+            &self.client.request_context(self.management_key()?),
+            mapping_id,
+            user_id,
+            policy_type,
         )
         .await
     }

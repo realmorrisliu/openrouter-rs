@@ -37,12 +37,12 @@ use serde_json::{Value, json};
 
 use crate::{test_client, test_client_with_attribution};
 
-struct CapturedHttpRequest {
-    request_line: String,
-    request_text: String,
+pub(super) struct CapturedHttpRequest {
+    pub request_line: String,
+    pub request_text: String,
 }
 
-fn spawn_raw_server(
+pub(super) fn spawn_raw_server(
     status: &'static str,
     headers: &'static str,
     body: Vec<u8>,
