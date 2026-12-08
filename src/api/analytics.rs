@@ -182,6 +182,9 @@ impl AnalyticsClassifierFiltersBuilder {
 #[builder(build_fn(error = "OpenRouterError"))]
 #[non_exhaustive]
 pub struct AnalyticsQueryRequest {
+    #[builder(setter(into, strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub api_key_tag_key: Option<String>,
     #[builder(setter(custom))]
     pub metrics: Vec<String>,
     #[builder(setter(custom), default)]

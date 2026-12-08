@@ -23,7 +23,7 @@ struct KeepMembersQuery {
 }
 
 #[derive(Deserialize)]
-struct DeleteScimGroupMappingResponse {
+struct DeletedResponse {
     deleted: bool,
 }
 
@@ -274,7 +274,7 @@ pub(crate) async fn delete_scim_group_mapping_with_client(
         management_key,
     )
     .query(&KeepMembersQuery { keep_members });
-    let response: DeleteScimGroupMappingResponse =
+    let response: DeletedResponse =
         transport_response::send_json(req, "SCIM group mapping deletion").await?;
     Ok(response.deleted)
 }
@@ -333,4 +333,91 @@ pub(crate) async fn get_scim_sync_job_with_client(
     let payload: ApiResponse<ScimSyncJob> =
         transport_response::send_json(req, "get_scim_sync_job").await?;
     Ok(payload.data)
+}
+
+const ORGANIZATION_ROLE_MAPPINGS_PATH: &str = "/scim/organization-role-mappings";
+
+/// Organization roles assignable through SCIM.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ScimOrganizationRole {
+    Admin,
+    Member,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ScimOrganizationRoleMapping {
+    pub id: String,
+    pub role: ScimOrganizationRole,
+    pub scim_group_id: Option<String>,
+    pub scim_group_display_name: String,
+    pub precedence: i64,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ListScimOrganizationRoleMappingsResponse {
+    pub data: Vec<ScimOrganizationRoleMapping>,
+    pub role_mapping_enabled: bool,
+    pub total_count: u64,
+}
+
+#[derive(Serialize, Debug, Clone, PartialEq, Eq, Builder)]
+#[builder(build_fn(error = "OpenRouterError"))]
+#[non_exhaustive]
+pub struct CreateScimOrganizationRoleMappingRequest {
+    #[builder(setter(into))]
+    pub scim_group_id: String,
+    pub role: ScimOrganizationRole,
+}
+
+impl CreateScimOrganizationRoleMappingRequest {
+    pub fn builder() -> CreateScimOrganizationRoleMappingRequestBuilder {
+        CreateScimOrganizationRoleMappingRequestBuilder::default()
+    }
+}
+
+pub(crate) async fn list_scim_organization_role_mappings_with_client(
+    ctx: &RequestContext<'_>,
+) -> Result<ListScimOrganizationRoleMappingsResponse, OpenRouterError> {
+    let url = format!("{}{ORGANIZATION_ROLE_MAPPINGS_PATH}", ctx.base_url);
+    let req = transport_request::with_bearer_auth(
+        transport_request::get(ctx.http_client, &url),
+        ctx.credential,
+    );
+    transport_response::send_json(req, "SCIM organization role mappings").await
+}
+
+pub(crate) async fn create_scim_organization_role_mapping_with_client(
+    ctx: &RequestContext<'_>,
+    request: &CreateScimOrganizationRoleMappingRequest,
+) -> Result<ScimOrganizationRoleMapping, OpenRouterError> {
+    let url = format!("{}{ORGANIZATION_ROLE_MAPPINGS_PATH}", ctx.base_url);
+    let req = transport_request::with_bearer_auth(
+        transport_request::post(ctx.http_client, &url),
+        ctx.credential,
+    )
+    .json(request);
+    let response: ApiResponse<_> =
+        transport_response::send_json(req, "SCIM organization role mapping creation").await?;
+    Ok(response.data)
+}
+
+pub(crate) async fn delete_scim_organization_role_mapping_with_client(
+    ctx: &RequestContext<'_>,
+    id: &str,
+) -> Result<bool, OpenRouterError> {
+    let id = crate::utils::encoded_path_segment(id)?;
+    let url = format!("{}{ORGANIZATION_ROLE_MAPPINGS_PATH}/{id}", ctx.base_url);
+    let req = transport_request::with_bearer_auth(
+        transport_request::delete(ctx.http_client, &url),
+        ctx.credential,
+    );
+    let response: DeletedResponse =
+        transport_response::send_json(req, "SCIM organization role mapping deletion").await?;
+    Ok(response.deleted)
 }

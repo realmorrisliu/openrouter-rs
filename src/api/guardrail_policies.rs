@@ -330,6 +330,9 @@ impl GuardrailPolicyAssignments {
 #[builder(build_fn(error = "OpenRouterError"))]
 #[non_exhaustive]
 pub struct CreateGuardrailBudgetPolicyRequest {
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub move_existing_assignments: Option<bool>,
     #[builder(setter(into))]
     pub name: String,
     #[builder(setter(skip), default = "GuardrailPolicyType::Budget")]
@@ -376,6 +379,9 @@ impl UpdateGuardrailBudgetPolicyRequest {
 #[builder(build_fn(error = "OpenRouterError"))]
 #[non_exhaustive]
 pub struct CreateGuardrailModelAvailabilityPolicyRequest {
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub move_existing_assignments: Option<bool>,
     #[builder(setter(into))]
     pub name: String,
     #[builder(setter(skip), default = "GuardrailPolicyType::ModelAvailability")]
@@ -422,6 +428,9 @@ impl UpdateGuardrailModelAvailabilityPolicyRequest {
 #[builder(build_fn(error = "OpenRouterError"))]
 #[non_exhaustive]
 pub struct CreateGuardrailModerationPolicyRequest {
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub move_existing_assignments: Option<bool>,
     #[builder(setter(into))]
     pub name: String,
     #[builder(setter(skip), default = "GuardrailPolicyType::Moderation")]
@@ -766,14 +775,14 @@ pub(crate) async fn list_moderation_policies_with_client(
     list_workspace_policies(ctx, "moderation", workspace_id, pagination).await
 }
 
-async fn list_workspace_policies<C>(
+async fn list_workspace_policies<T>(
     ctx: &RequestContext<'_>,
     segment: &str,
     workspace_id: Option<&str>,
     pagination: Option<PaginationOptions>,
-) -> Result<GuardrailPolicyList<C>, OpenRouterError>
+) -> Result<T, OpenRouterError>
 where
-    C: serde::de::DeserializeOwned,
+    T: serde::de::DeserializeOwned,
 {
     let RequestContext {
         http_client,
@@ -816,14 +825,14 @@ pub(crate) async fn create_moderation_policy_with_client(
     create_workspace_policy(ctx, "moderation", request).await
 }
 
-async fn create_workspace_policy<Req, C>(
+async fn create_workspace_policy<Req, T>(
     ctx: &RequestContext<'_>,
     segment: &str,
     request: &Req,
-) -> Result<GuardrailPolicy<C>, OpenRouterError>
+) -> Result<T, OpenRouterError>
 where
     Req: Serialize,
-    C: serde::de::DeserializeOwned,
+    T: serde::de::DeserializeOwned,
 {
     let RequestContext {
         http_client,
@@ -837,7 +846,7 @@ where
         management_key,
     )
     .json(request);
-    let payload: ApiResponse<GuardrailPolicy<C>> = send(req, "guardrail policy creation").await?;
+    let payload: ApiResponse<T> = send(req, "guardrail policy creation").await?;
     Ok(payload.data)
 }
 
@@ -865,14 +874,14 @@ pub(crate) async fn get_moderation_policy_with_client(
     get_workspace_policy(ctx, "moderation", id, workspace_id).await
 }
 
-async fn get_workspace_policy<C>(
+async fn get_workspace_policy<T>(
     ctx: &RequestContext<'_>,
     segment: &str,
     id: &str,
     workspace_id: Option<&str>,
-) -> Result<GuardrailPolicyDetail<C>, OpenRouterError>
+) -> Result<T, OpenRouterError>
 where
-    C: serde::de::DeserializeOwned,
+    T: serde::de::DeserializeOwned,
 {
     let RequestContext {
         http_client,
@@ -880,14 +889,14 @@ where
         credential: management_key,
         ..
     } = *ctx;
-    let url = format!("{base_url}/guardrails/policies/{segment}/{}", encode(id));
+    let id = crate::utils::encoded_path_segment(id)?;
+    let url = format!("{base_url}/guardrails/policies/{segment}/{id}");
     let req = transport_request::with_bearer_auth(
         transport_request::get(http_client, &url),
         management_key,
     )
     .query(&WorkspacePolicyQuery { workspace_id });
-    let payload: ApiResponse<GuardrailPolicyDetail<C>> =
-        send(req, "guardrail policy lookup").await?;
+    let payload: ApiResponse<T> = send(req, "guardrail policy lookup").await?;
     Ok(payload.data)
 }
 
@@ -915,15 +924,15 @@ pub(crate) async fn update_moderation_policy_with_client(
     update_workspace_policy(ctx, "moderation", id, request).await
 }
 
-async fn update_workspace_policy<Req, C>(
+async fn update_workspace_policy<Req, T>(
     ctx: &RequestContext<'_>,
     segment: &str,
     id: &str,
     request: &Req,
-) -> Result<GuardrailPolicy<C>, OpenRouterError>
+) -> Result<T, OpenRouterError>
 where
     Req: Serialize,
-    C: serde::de::DeserializeOwned,
+    T: serde::de::DeserializeOwned,
 {
     let RequestContext {
         http_client,
@@ -931,13 +940,14 @@ where
         credential: management_key,
         ..
     } = *ctx;
-    let url = format!("{base_url}/guardrails/policies/{segment}/{}", encode(id));
+    let id = crate::utils::encoded_path_segment(id)?;
+    let url = format!("{base_url}/guardrails/policies/{segment}/{id}");
     let req = transport_request::with_bearer_auth(
         transport_request::put(http_client, &url),
         management_key,
     )
     .json(request);
-    let payload: ApiResponse<GuardrailPolicy<C>> = send(req, "guardrail policy update").await?;
+    let payload: ApiResponse<T> = send(req, "guardrail policy update").await?;
     Ok(payload.data)
 }
 
@@ -977,7 +987,8 @@ async fn delete_workspace_policy(
         credential: management_key,
         ..
     } = *ctx;
-    let url = format!("{base_url}/guardrails/policies/{segment}/{}", encode(id));
+    let id = crate::utils::encoded_path_segment(id)?;
+    let url = format!("{base_url}/guardrails/policies/{segment}/{id}");
     let req = transport_request::with_bearer_auth(
         transport_request::delete(http_client, &url),
         management_key,
@@ -1075,4 +1086,365 @@ async fn change_policy_assignment(
     let payload: AssignmentChangedResponse =
         send(req, "guardrail policy assignment change").await?;
     Ok(payload.data)
+}
+
+/// Keys used to partition a capacity limit.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum GuardrailCapacityBucket {
+    Workspace,
+    Member,
+    ApiKey,
+    Model,
+}
+
+/// The counter used for a capacity limit.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum GuardrailCapacityUnit {
+    Tokens,
+    Requests,
+}
+
+/// Which models share a capacity limit. Use `All` for every model.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum GuardrailCapacityModelScope {
+    All,
+    #[serde(untagged)]
+    Models(Vec<String>),
+}
+
+/// One workspace capacity ceiling.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct GuardrailCapacityLimit {
+    pub limit: u64,
+    pub unit: GuardrailCapacityUnit,
+    pub models: GuardrailCapacityModelScope,
+}
+
+impl GuardrailCapacityLimit {
+    pub fn new(
+        limit: u64,
+        unit: GuardrailCapacityUnit,
+        models: GuardrailCapacityModelScope,
+    ) -> Self {
+        Self {
+            limit,
+            unit,
+            models,
+        }
+    }
+}
+
+/// Capacity limits and how their counters are partitioned.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct GuardrailCapacityPolicyConfig {
+    pub bucket_by: Vec<GuardrailCapacityBucket>,
+    pub limits: Vec<GuardrailCapacityLimit>,
+}
+
+impl GuardrailCapacityPolicyConfig {
+    pub fn new(
+        bucket_by: Vec<GuardrailCapacityBucket>,
+        limits: Vec<GuardrailCapacityLimit>,
+    ) -> Self {
+        Self { bucket_by, limits }
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct GuardrailCapacityPolicy {
+    pub id: String,
+    pub name: String,
+    pub policy_type: GuardrailPolicyType,
+    pub config: GuardrailCapacityPolicyConfig,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct GuardrailCapacityPolicySummary {
+    #[serde(flatten)]
+    pub policy: GuardrailCapacityPolicy,
+    pub updated_at: Option<String>,
+    pub api_key_count: u64,
+    pub member_count: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_workspace_default: Option<bool>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct GuardrailCapacityPolicyList {
+    pub data: Vec<GuardrailCapacityPolicySummary>,
+    pub total_count: u64,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct GuardrailCapacityPolicyDetail {
+    #[serde(flatten)]
+    pub policy: GuardrailCapacityPolicy,
+    pub updated_at: Option<String>,
+    pub member_ids: Vec<String>,
+    pub api_key_hashes: Vec<String>,
+    pub opted_out_api_key_hashes: Vec<String>,
+    pub overridden_api_key_hashes: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub opted_out_member_ids: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub overridden_member_ids: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_workspace_default: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reference: Option<String>,
+}
+
+#[derive(Serialize, Debug, Clone, PartialEq, Builder)]
+#[builder(build_fn(error = "OpenRouterError"))]
+#[non_exhaustive]
+pub struct CreateGuardrailCapacityPolicyRequest {
+    #[builder(setter(into))]
+    pub name: String,
+    #[builder(setter(skip), default = "GuardrailPolicyType::RateLimit")]
+    policy_type: GuardrailPolicyType,
+    pub config: GuardrailCapacityPolicyConfig,
+    #[builder(setter(into))]
+    pub workspace_id: String,
+    #[builder(setter(strip_option), default)]
+    #[serde(flatten)]
+    pub assignments: Option<GuardrailPolicyAssignments>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub move_existing_assignments: Option<bool>,
+}
+
+impl CreateGuardrailCapacityPolicyRequest {
+    pub fn builder() -> CreateGuardrailCapacityPolicyRequestBuilder {
+        CreateGuardrailCapacityPolicyRequestBuilder::default()
+    }
+}
+
+#[derive(Serialize, Debug, Clone, PartialEq, Builder)]
+#[builder(build_fn(error = "OpenRouterError"))]
+#[non_exhaustive]
+pub struct UpdateGuardrailCapacityPolicyRequest {
+    #[builder(setter(into))]
+    pub name: String,
+    pub config: GuardrailCapacityPolicyConfig,
+    #[builder(setter(into))]
+    pub workspace_id: String,
+    #[builder(setter(strip_option), default)]
+    #[serde(flatten)]
+    pub assignments: Option<GuardrailPolicyAssignments>,
+}
+
+impl UpdateGuardrailCapacityPolicyRequest {
+    pub fn builder() -> UpdateGuardrailCapacityPolicyRequestBuilder {
+        UpdateGuardrailCapacityPolicyRequestBuilder::default()
+    }
+}
+
+pub(crate) async fn list_capacity_policies_with_client(
+    ctx: &RequestContext<'_>,
+    workspace_id: &str,
+    pagination: Option<PaginationOptions>,
+) -> Result<GuardrailCapacityPolicyList, OpenRouterError> {
+    list_workspace_policies(ctx, "capacity", Some(workspace_id), pagination).await
+}
+
+pub(crate) async fn get_capacity_policy_with_client(
+    ctx: &RequestContext<'_>,
+    id: &str,
+    workspace_id: &str,
+) -> Result<GuardrailCapacityPolicyDetail, OpenRouterError> {
+    get_workspace_policy(ctx, "capacity", id, Some(workspace_id)).await
+}
+
+pub(crate) async fn create_capacity_policy_with_client(
+    ctx: &RequestContext<'_>,
+    request: &CreateGuardrailCapacityPolicyRequest,
+) -> Result<GuardrailCapacityPolicy, OpenRouterError> {
+    create_workspace_policy(ctx, "capacity", request).await
+}
+
+pub(crate) async fn update_capacity_policy_with_client(
+    ctx: &RequestContext<'_>,
+    id: &str,
+    request: &UpdateGuardrailCapacityPolicyRequest,
+) -> Result<GuardrailCapacityPolicy, OpenRouterError> {
+    update_workspace_policy(ctx, "capacity", id, request).await
+}
+
+pub(crate) async fn delete_capacity_policy_with_client(
+    ctx: &RequestContext<'_>,
+    id: &str,
+    workspace_id: &str,
+) -> Result<bool, OpenRouterError> {
+    delete_workspace_policy(ctx, "capacity", id, Some(workspace_id)).await
+}
+
+/// Guardrail policies attached to a SCIM group-to-workspace mapping.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ScimGroupPolicyAssignment {
+    pub scim_group_mapping_id: String,
+    pub scim_group_id: String,
+    pub workspace_id: String,
+    pub budget: Option<String>,
+    pub model_availability: Option<String>,
+    pub moderation: Option<String>,
+    pub rate_limit: Option<String>,
+}
+
+/// Patch a SCIM group mapping. Omit fields to keep them, or set a field to
+/// `Some(None)` to detach the policy of that type.
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq, Builder)]
+#[builder(default, build_fn(error = "OpenRouterError"))]
+#[non_exhaustive]
+pub struct UpdateScimGroupPolicyAssignmentRequest {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::utils::deserialize_nullable_option"
+    )]
+    #[builder(setter(strip_option))]
+    pub budget: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::utils::deserialize_nullable_option"
+    )]
+    #[builder(setter(strip_option))]
+    pub model_availability: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::utils::deserialize_nullable_option"
+    )]
+    #[builder(setter(strip_option))]
+    pub moderation: Option<Option<String>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::utils::deserialize_nullable_option"
+    )]
+    #[builder(setter(strip_option))]
+    pub rate_limit: Option<Option<String>>,
+}
+
+impl UpdateScimGroupPolicyAssignmentRequest {
+    pub fn builder() -> UpdateScimGroupPolicyAssignmentRequestBuilder {
+        UpdateScimGroupPolicyAssignmentRequestBuilder::default()
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ScimGroupPolicyOptOut {
+    pub user_id: String,
+    pub policy_type: GuardrailPolicyType,
+}
+
+#[derive(Deserialize)]
+struct DeletedScimGroupPolicyOptOut {
+    deleted: bool,
+}
+
+const SCIM_GROUP_ASSIGNMENTS_PATH: &str = "/guardrails/policies/assignments/scim-groups";
+
+fn scim_group_assignment_url(
+    ctx: &RequestContext<'_>,
+    mapping_id: &str,
+) -> Result<String, OpenRouterError> {
+    let id = crate::utils::encoded_path_segment(mapping_id)?;
+    Ok(format!(
+        "{}{SCIM_GROUP_ASSIGNMENTS_PATH}/{id}",
+        ctx.base_url
+    ))
+}
+
+pub(crate) async fn list_scim_group_policy_assignments_with_client(
+    ctx: &RequestContext<'_>,
+) -> Result<Vec<ScimGroupPolicyAssignment>, OpenRouterError> {
+    let url = format!("{}{SCIM_GROUP_ASSIGNMENTS_PATH}", ctx.base_url);
+    let req = transport_request::with_bearer_auth(
+        transport_request::get(ctx.http_client, &url),
+        ctx.credential,
+    );
+    let payload: ApiResponse<_> = send(req, "SCIM group policy assignments").await?;
+    Ok(payload.data)
+}
+
+pub(crate) async fn get_scim_group_policy_assignment_with_client(
+    ctx: &RequestContext<'_>,
+    mapping_id: &str,
+) -> Result<ScimGroupPolicyAssignment, OpenRouterError> {
+    let url = scim_group_assignment_url(ctx, mapping_id)?;
+    let req = transport_request::with_bearer_auth(
+        transport_request::get(ctx.http_client, &url),
+        ctx.credential,
+    );
+    let payload: ApiResponse<_> = send(req, "SCIM group policy assignment").await?;
+    Ok(payload.data)
+}
+
+pub(crate) async fn update_scim_group_policy_assignment_with_client(
+    ctx: &RequestContext<'_>,
+    mapping_id: &str,
+    request: &UpdateScimGroupPolicyAssignmentRequest,
+) -> Result<ScimGroupPolicyAssignment, OpenRouterError> {
+    let url = scim_group_assignment_url(ctx, mapping_id)?;
+    let req = transport_request::with_bearer_auth(
+        transport_request::patch(ctx.http_client, &url),
+        ctx.credential,
+    )
+    .json(request);
+    let payload: ApiResponse<_> = send(req, "SCIM group policy assignment update").await?;
+    Ok(payload.data)
+}
+
+pub(crate) async fn list_scim_group_policy_opt_outs_with_client(
+    ctx: &RequestContext<'_>,
+    mapping_id: &str,
+) -> Result<Vec<ScimGroupPolicyOptOut>, OpenRouterError> {
+    let url = format!("{}/opt-outs", scim_group_assignment_url(ctx, mapping_id)?);
+    let req = transport_request::with_bearer_auth(
+        transport_request::get(ctx.http_client, &url),
+        ctx.credential,
+    );
+    let payload: ApiResponse<_> = send(req, "SCIM group policy opt-outs").await?;
+    Ok(payload.data)
+}
+
+pub(crate) async fn delete_scim_group_policy_opt_out_with_client(
+    ctx: &RequestContext<'_>,
+    mapping_id: &str,
+    user_id: &str,
+    policy_type: GuardrailPolicyType,
+) -> Result<bool, OpenRouterError> {
+    #[derive(Serialize)]
+    struct Query<'a> {
+        user_id: &'a str,
+        policy_type: GuardrailPolicyType,
+    }
+
+    let url = format!("{}/opt-outs", scim_group_assignment_url(ctx, mapping_id)?);
+    let req = transport_request::with_bearer_auth(
+        transport_request::delete(ctx.http_client, &url),
+        ctx.credential,
+    )
+    .query(&Query {
+        user_id,
+        policy_type,
+    });
+    let payload: DeletedScimGroupPolicyOptOut =
+        send(req, "SCIM group policy opt-out deletion").await?;
+    Ok(payload.deleted)
 }

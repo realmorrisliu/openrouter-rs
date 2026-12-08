@@ -15,6 +15,12 @@ use crate::{
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct Model {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_modalities: Option<Vec<ModelModality>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_modalities: Option<Vec<ModelModality>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_open_weight: Option<bool>,
     pub id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub canonical_slug: Option<String>,
@@ -53,6 +59,16 @@ pub struct Model {
     pub alias_target: Option<ModelAliasTarget>,
     #[serde(flatten)]
     pub extra: HashMap<String, Value>,
+}
+
+/// A catalog modality and its provider-specific capabilities.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ModelModality {
+    #[serde(rename = "type")]
+    pub modality_type: String,
+    #[serde(flatten)]
+    pub capabilities: HashMap<String, Value>,
 }
 
 /// Concrete model targeted by a model alias.

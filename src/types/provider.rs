@@ -123,6 +123,8 @@ pub struct MaxPrice {
 #[non_exhaustive]
 #[serde(default, deny_unknown_fields)]
 pub struct ProviderPreferences {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tee: Option<bool>,
     /// Provider-specific options keyed by provider slug.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub options: Option<std::collections::HashMap<String, serde_json::Value>>,

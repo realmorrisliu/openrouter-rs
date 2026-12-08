@@ -108,6 +108,8 @@ pub struct PerRequestLimits {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct UserModel {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_open_weight: Option<bool>,
     pub id: String,
     pub canonical_slug: String,
     #[serde(skip_serializing_if = "Option::is_none")]

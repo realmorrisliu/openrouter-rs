@@ -149,7 +149,8 @@ pub struct ImageGenerationRequest {
     pub user: Option<String>,
     #[builder(setter(into))]
     pub model: String,
-    #[builder(setter(into))]
+    #[builder(setter(into), default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub prompt: String,
     #[builder(setter(into, strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -304,6 +305,10 @@ pub struct ImageModelArchitecture {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct ImageModel {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_modalities: Option<Vec<super::models::ModelModality>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_modalities: Option<Vec<super::models::ModelModality>>,
     pub id: String,
     pub name: String,
     pub description: String,
@@ -333,6 +338,12 @@ pub struct ImagePricingEntry {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct ImageEndpoint {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_image_role: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_modalities: Option<Vec<super::models::ModelModality>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_modalities: Option<Vec<super::models::ModelModality>>,
     pub provider_name: String,
     pub provider_slug: String,
     pub provider_tag: Option<String>,

@@ -1,6 +1,6 @@
 # Official Endpoint Test Matrix
 
-Snapshot date: 2026-12-01
+Snapshot date: 2026-12-08
 Source of truth: `https://openrouter.ai/openapi.json` (method+path extracted from latest spec)  
 Tracked baseline: `specs/openrouter/openapi-baseline.json`  
 Weekly drift workflow: `.github/workflows/openapi-drift.yml`
@@ -21,10 +21,10 @@ change.
 
 ## Coverage Summary
 
-- Official OpenAPI endpoints: `177` method+path entries.
-- SDK implementation coverage (`src/api` + domain client): `166 / 177` (`93.8%`).
-- Live integration coverage (`tests/integration`): `32 / 177` endpoints currently exercised.
-  - Covered live now: `GET /oauth/jwks`, `POST /chat/completions`, `POST /messages`, `POST /responses`, `POST /embeddings`, `POST /rerank`, `GET /key`, `GET /models`, `GET /models/user`, `GET /models/count`, `GET /models/{author}/{slug}/endpoints`, `GET /providers`, `GET /endpoints/zdr`, `GET /embeddings/models`, `GET /keys`, `POST /keys`, `GET /keys/{hash}`, `PATCH /keys/{hash}`, `DELETE /keys/{hash}`, `GET /guardrails`, `POST /guardrails`, `GET /guardrails/{id}`, `PATCH /guardrails/{id}`, `DELETE /guardrails/{id}`, `GET /organization/members`, `GET /tools`, `GET /tools/{name}`, `GET /audio/speech/models`, `GET /audio/speech/models/{author}/{slug}`, `GET /credits/purchases`, `GET /credits/purchases/setup`, `GET /credits/purchases/SKILL.md`
+- Official OpenAPI endpoints: `194` method+path entries.
+- SDK implementation coverage (`src/api` + domain client): `183 / 194` (`94.3%`).
+- Live integration coverage (`tests/integration`): `35 / 194` endpoints currently exercised.
+  - Covered live now: `GET /oauth/jwks`, `POST /chat/completions`, `POST /messages`, `POST /responses`, `POST /embeddings`, `POST /rerank`, `GET /key`, `GET /models`, `GET /models/user`, `GET /models/count`, `GET /models/{author}/{slug}/endpoints`, `GET /providers`, `GET /endpoints/zdr`, `GET /embeddings/models`, `GET /keys`, `POST /keys`, `GET /keys/{hash}`, `PATCH /keys/{hash}`, `DELETE /keys/{hash}`, `GET /guardrails`, `POST /guardrails`, `GET /guardrails/{id}`, `PATCH /guardrails/{id}`, `DELETE /guardrails/{id}`, `GET /organization/members`, `GET /tools`, `GET /tools/{name}`, `GET /audio/speech/models`, `GET /audio/speech/models/{author}/{slug}`, `GET /audio/transcriptions/models`, `GET /audio/transcriptions/models/{author}/{slug}`, `GET /rerank/models`, `GET /credits/purchases`, `GET /credits/purchases/setup`, `GET /credits/purchases/SKILL.md`
 
 Chat response regression coverage:
 
@@ -35,6 +35,10 @@ Chat response regression coverage:
 - Issues #259/#260: local serde/request tests cover non-streaming assistant-message replay (including null content, signed/encrypted reasoning and modeled metadata), getter behavior for streaming/legacy choices, and optional prompt-cache usage in both response envelopes. Regression coverage also verifies all four official reasoning variants across message replay and both chat stream adapters. The streaming tool example has a local test for ordered multi-chunk replay, including repeated reasoning indices. No new endpoint or live qualification is claimed. The CLI has no chat command consuming these types.
 
 Drift review note:
+
+- Issue #315 (2026-12-08) accepts 17 operations for batch cancellation, rerank and transcription catalogs, capacity policy CRUD, SCIM group policy assignments and opt-outs, and SCIM organization role mappings. The local HTTP tests cover all 17. The public read-only contract tests cover rerank and both transcription catalog routes. Batch cancellation requires organization enablement. SCIM group policy assignments are an enterprise private beta. Management mutations are exercised locally.
+- Existing operations gained API key tags, analytics tag grouping, TEE routing, speech video references and new output modes, Messages MCP server configuration and history blocks, image-only requests, video tasks, catalog modalities and open weight metadata, organization-member external IDs, billed generation duration, and policy assignment moves. The obsolete external API key value was removed from key creation. The CLI keeps its existing command flags. Its serialized key and organization responses can include the new fields.
+- The existing string and JSON surfaces already cover provider taxonomy and options, catalog capability values, Batch result payloads, reasoning format deprecations, safeguard variants, and the shared `openrouter:mcp` parameters. The model query already supports multilingual filters. The SDK already requires `keep_members` for SCIM workspace role mapping deletion. Error-envelope and equivalent numeric-constraint syntax changes use existing transport and server validation. Alpha extractions remain deferred. Upstream documents stored MCP connections as gated.
 
 - Issue #312 (2026-12-01) accepts the added operation `GET /batches/{id}/results` via `client.batches().get_results(...)` (with `BatchResultsParams` and `BatchResultsPageResponse`, local HTTP path, encoding, and pagination coverage in `tests/unit/openapi_issue_312.rs`; no live coverage yet). Also accepted: BYOK `is_exclusive` (`ByokKey`, `CreateByokKeyRequest`, `UpdateByokKeyRequest`), `allow_provisional_providers` and `allow_safety_retention_openai` on guardrails and `GuardrailModelAvailabilityPolicyConfig` (including clearable null semantics on `UpdateGuardrailRequest`), `ListApiKeysParams::creator_user_id` on `GET /keys`, `SpeechResponseFormat::Wav` plus `SpeechOutputDelivery` / `SpeechOutput` / `SpeechUrlResponse` on `client.audio().speech().create_with_delivery(...)`, and `ResponsesRequest::context_management` (`ResponsesContextManagement`) shared with `POST /presets/{slug}/responses`. Already covered through flexible surfaces: `SpeechOutputModality.languages` via `SpeechModality::capabilities["languages"]`, Responses `OutputItemToolSearchCall` via `ResponsesResponse::output` / `ResponsesStreamEvent::data`, Batch `/v1/images/generations` and result bodies via `endpoint: String` / `Value`, `POST /credits/purchases` `503` recovery metadata (`error.metadata.purchase_id`) via `ApiErrorContext::metadata`, and OpenAPI spec metadata cleanups (global header parameter extraction, `/external-users*` tag/group cleanup, and redundant `"nullable": true` removals on `BaseResponsesResult`, `DefaultParameters`, and `TopProviderInfo` already represented via `Option` / `Value`). Upstream also narrowed `POST /credits/purchases` back to MPP-only in the OpenAPI spec; optional `CreateCreditPurchaseRequest::protocol` and `CreditPurchaseOutcome` x402 compatibility fields remain non-breakingly retained while docs emphasize the canonical MPP flow. CLI audit: no CLI flags, commands, or snapshots changed.
 
@@ -189,10 +193,20 @@ Legend:
 | `GET /guardrails/policies/moderation/{id}` | `client.management().get_moderation_policy(...)` | Yes | Contract | No | P1 |
 | `PUT /guardrails/policies/moderation/{id}` | `client.management().update_moderation_policy(...)` | Yes | Contract | No | P1 |
 | `DELETE /guardrails/policies/moderation/{id}` | `client.management().delete_moderation_policy(...)` | Yes | Path | No | P1 |
+| `GET /guardrails/policies/capacity` | `client.management().list_capacity_policies(...)` | Yes | Path | No | P1 |
+| `POST /guardrails/policies/capacity` | `client.management().create_capacity_policy(...)` | Yes | Path | No | P1 |
+| `GET /guardrails/policies/capacity/{id}` | `client.management().get_capacity_policy(...)` | Yes | Path | No | P1 |
+| `PUT /guardrails/policies/capacity/{id}` | `client.management().update_capacity_policy(...)` | Yes | Path | No | P1 |
+| `DELETE /guardrails/policies/capacity/{id}` | `client.management().delete_capacity_policy(...)` | Yes | Path | No | P1 |
 | `GET /guardrails/policies/assignments/api-keys/{hash}` | `client.management().get_api_key_policy_assignment(...)` | Yes | Path | No | P1 |
 | `PUT /guardrails/policies/assignments/api-keys/{hash}` | `client.management().change_api_key_policy_assignment(...)` | Yes | Contract | No | P1 |
 | `GET /guardrails/policies/assignments/members/{member_id}` | `client.management().get_member_policy_assignment(...)` | Yes | Path | No | P1 |
 | `PUT /guardrails/policies/assignments/members/{member_id}` | `client.management().change_member_policy_assignment(...)` | Yes | Contract | No | P1 |
+| `GET /guardrails/policies/assignments/scim-groups` | `client.management().list_scim_group_policy_assignments()` | Yes | Path | No | P1 |
+| `GET /guardrails/policies/assignments/scim-groups/{mapping_id}` | `client.management().get_scim_group_policy_assignment(...)` | Yes | Path | No | P1 |
+| `PATCH /guardrails/policies/assignments/scim-groups/{mapping_id}` | `client.management().update_scim_group_policy_assignment(...)` | Yes | Path | No | P1 |
+| `GET /guardrails/policies/assignments/scim-groups/{mapping_id}/opt-outs` | `client.management().list_scim_group_policy_opt_outs(...)` | Yes | Path | No | P1 |
+| `DELETE /guardrails/policies/assignments/scim-groups/{mapping_id}/opt-outs` | `client.management().delete_scim_group_policy_opt_out(...)` | Yes | Path | No | P1 |
 | `POST /images` | `client.images().create(...)` / `client.images().stream(...)` | Yes | Path | No | P2 |
 | `GET /images/models` | `client.images().list_models()` | Yes | Path | No | P2 |
 | `GET /images/models/{author}/{slug}/endpoints` | `client.images().list_model_endpoints(...)` | Yes | Path | No | P2 |
@@ -200,6 +214,7 @@ Legend:
 | `POST /batches` | `client.batches().create(...)` | Yes | Contract | No | P1 |
 | `GET /batches/{id}` | `client.batches().get(...)` | Yes | Contract | No | P1 |
 | `GET /batches/{id}/results` | `client.batches().get_results(...)` | Yes | Path | No | P1 |
+| `POST /batches/{id}/cancel` | `client.batches().cancel(...)` | Yes | Path | No | P1 |
 | `DELETE /batches/{id}` | `client.batches().delete(...)` | Yes | Contract | No | P1 |
 | `GET /key` | `client.management().get_current_api_key_info()` | Yes | Contract | Yes | Keep |
 | `GET /keys` | `client.management().list_api_keys(...)` / `client.management().list_api_keys_in_workspace(...)` | Yes | Path | Yes | Keep |
@@ -246,6 +261,9 @@ Legend:
 | `GET /scim/group-mappings/{id}` | `client.management().get_scim_group_mapping(...)` | Yes | Path | No | P1 |
 | `PATCH /scim/group-mappings/{id}` | `client.management().update_scim_group_mapping(...)` | Yes | Path | No | P1 |
 | `DELETE /scim/group-mappings/{id}` | `client.management().delete_scim_group_mapping(...)` | Yes | Path | No | P1 |
+| `GET /scim/organization-role-mappings` | `client.management().list_scim_organization_role_mappings()` | Yes | Path | No | P1 |
+| `POST /scim/organization-role-mappings` | `client.management().create_scim_organization_role_mapping(...)` | Yes | Path | No | P1 |
+| `DELETE /scim/organization-role-mappings/{id}` | `client.management().delete_scim_organization_role_mapping(...)` | Yes | Path | No | P1 |
 | `GET /workspaces` | `client.management().list_workspaces(...)` | Yes | Path | No | P1 |
 | `POST /systemone` | `client.decisions().create_system_one(...)` | Yes | Path | No | P2 |
 | `GET /tools` | `client.tools().list(...)` | Yes | Contract | Yes | P1 |
@@ -263,11 +281,14 @@ Legend:
 | `GET /workspaces/{id}/members` | `client.management().list_workspace_members(...)` | Yes | Path | No | P1 |
 | `POST /messages` | `client.messages().create(...)` / `client.messages().stream(...)` | Yes | Path | Yes | Keep |
 | `POST /rerank` | `client.rerank().create(...)` | Yes | Path | Yes | Keep |
+| `GET /rerank/models` | `client.rerank().list_models(...)` | Yes | Path | Yes | Keep |
 | `POST /responses` | `client.responses().create(...)` / `client.responses().stream(...)` | Yes | Contract | Yes | Keep |
 | `GET /audio/speech/models` | `client.audio().speech().list_models()` | Yes | None | Yes | Keep |
 | `GET /audio/speech/models/{author}/{slug}` | `client.audio().speech().get_model(...)` | Yes | None | Yes | Keep |
 | `POST /audio/speech` | `client.audio().speech().create(...)` | Yes | Path | No | P1 |
 | `POST /audio/transcriptions` | `client.audio().transcriptions().create(...)` | Yes | Path | No | P1 |
+| `GET /audio/transcriptions/models` | `client.audio().transcriptions().list_models()` | Yes | Path | Yes | Keep |
+| `GET /audio/transcriptions/models/{author}/{slug}` | `client.audio().transcriptions().get_model(...)` | Yes | Path | Yes | Keep |
 | `POST /videos` | `client.videos().create(...)` | Yes | Path | No | P2 |
 | `POST /workspaces` | `client.management().create_workspace(...)` | Yes | Path | No | P1 |
 | `POST /workspaces/{id}/members/add` | `client.management().add_workspace_members(...)` | Yes | Path | No | P1 |

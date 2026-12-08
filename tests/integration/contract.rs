@@ -429,3 +429,42 @@ async fn public_credit_purchase_guides_return_markdown() {
         );
     }
 }
+
+#[tokio::test]
+async fn public_transcription_catalog_lists_models_and_endpoint_capabilities() {
+    let client = openrouter_rs::OpenRouterClient::builder().build().unwrap();
+    let catalog = client.audio().transcriptions();
+    let models = catalog.list_models().await.unwrap();
+    let model = models
+        .iter()
+        .find(|model| model.id.contains('/') && !model.endpoints.is_empty())
+        .expect("public transcription catalog should contain a routable model");
+    let (author, slug) = model.id.split_once('/').unwrap();
+    let detail = catalog.get_model(author, slug).await.unwrap();
+    assert_eq!(detail.id, model.id);
+    assert!(
+        detail
+            .output_modalities
+            .iter()
+            .any(|item| item.modality_type == "transcription")
+    );
+}
+
+#[tokio::test]
+async fn public_rerank_catalog_supports_pagination_and_modalities() {
+    let client = openrouter_rs::OpenRouterClient::builder().build().unwrap();
+    let models = client
+        .rerank()
+        .list_models(Some(openrouter_rs::types::PaginationOptions::with_limit(1)))
+        .await
+        .unwrap();
+    assert_eq!(models.len(), 1);
+    assert!(
+        models[0]
+            .output_modalities
+            .as_ref()
+            .unwrap()
+            .iter()
+            .any(|item| item.modality_type == "rerank")
+    );
+}

@@ -112,11 +112,24 @@ impl VideoProviderOptions {
     }
 }
 
+/// The operation to perform on the video input.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum VideoTask {
+    Generate,
+    Edit,
+    Extend,
+}
+
 /// Request payload for `POST /videos`.
 #[derive(Serialize, Deserialize, Debug, Clone, Builder)]
 #[builder(build_fn(error = "OpenRouterError"))]
 #[non_exhaustive]
 pub struct VideoGenerationRequest {
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task: Option<VideoTask>,
     #[builder(setter(into), default)]
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub prompt: String,
@@ -218,6 +231,14 @@ pub struct VideoGenerationResponse {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct VideoModel {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supported_tasks: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub required_input_modalities: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_modalities: Option<Vec<super::models::ModelModality>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_modalities: Option<Vec<super::models::ModelModality>>,
     pub id: String,
     pub canonical_slug: String,
     pub name: String,

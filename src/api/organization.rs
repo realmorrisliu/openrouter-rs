@@ -12,6 +12,8 @@ use crate::{
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct OrganizationMember {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub external_id: Option<String>,
     pub id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub first_name: Option<String>,

@@ -1,7 +1,19 @@
-use openrouter_rs::{OpenRouterClient, api::rerank::RerankRequest};
+use openrouter_rs::{OpenRouterClient, api::rerank::RerankRequest, types::PaginationOptions};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if std::env::args().any(|arg| arg == "--list-models") {
+        let client = OpenRouterClient::builder().build()?;
+        for model in client
+            .rerank()
+            .list_models(Some(PaginationOptions::with_limit(10)))
+            .await?
+        {
+            println!("{}: {}", model.id, model.name);
+        }
+        return Ok(());
+    }
+
     let api_key = std::env::var("OPENROUTER_API_KEY").expect("OPENROUTER_API_KEY must be set");
     let client = OpenRouterClient::builder().api_key(api_key).build()?;
 

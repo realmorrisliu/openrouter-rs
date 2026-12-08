@@ -166,3 +166,25 @@ pub(crate) async fn create_rerank_with_client(
     .json(request);
     transport_response::send_json(req, "rerank").await
 }
+
+pub(crate) async fn list_models_with_client(
+    ctx: &RequestContext<'_>,
+    pagination: Option<crate::types::PaginationOptions>,
+) -> Result<Vec<super::models::Model>, OpenRouterError> {
+    let url = format!("{}/rerank/models", ctx.base_url);
+    let mut req = transport_request::with_request_metadata(
+        transport_request::get(ctx.http_client, &url),
+        ctx.x_title,
+        ctx.http_referer,
+        ctx.app_categories,
+    )?;
+    if !ctx.credential.is_empty() {
+        req = transport_request::with_bearer_auth(req, ctx.credential);
+    }
+    if let Some(pagination) = pagination {
+        req = req.query(&pagination);
+    }
+    let response: crate::types::ApiResponse<Vec<super::models::Model>> =
+        transport_response::send_json(req, "rerank model list").await?;
+    Ok(response.data)
+}
