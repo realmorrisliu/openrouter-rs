@@ -25,7 +25,7 @@ Type-safe, async Rust SDK for the OpenRouter API.
 
 ```toml
 [dependencies]
-openrouter-rs = "0.26.1"
+openrouter-rs = "0.27.0"
 tokio = { version = "1", features = ["full"] }
 ```
 
@@ -118,7 +118,7 @@ Legacy text completions are opt-in:
 
 ```toml
 [dependencies]
-openrouter-rs = { version = "0.26.1", features = ["legacy-completions"] }
+openrouter-rs = { version = "0.27.0", features = ["legacy-completions"] }
 ```
 
 ### HTTP backends and WASI
@@ -134,7 +134,7 @@ For a WASI component, disable the default reqwest backend and enable `wasip3`:
 
 ```toml
 [dependencies]
-openrouter-rs = { version = "0.26.1", default-features = false, features = ["wasip3"] }
+openrouter-rs = { version = "0.27.0", default-features = false, features = ["wasip3"] }
 ```
 
 The client API is the same on both backends, including streaming. When both features are on a WASI target, the default client uses `wasi:http`. The embedding host controls TLS, networking, redirects and timeouts; configure those policies in the host rather than assuming reqwest settings apply.
@@ -193,7 +193,7 @@ The canonical public surface is domain-oriented, and each endpoint family has ex
 | `management()` | `list_scim_organization_role_mappings`, `create_scim_organization_role_mapping`, `delete_scim_organization_role_mapping` | `/scim/organization-role-mappings*` | Management key |
 | `legacy()` | `completions().create` | `/completions` | `legacy-completions` feature + API key |
 
-Use `SpeechClient::create_with_delivery` to read signed URLs, buffered audio with timestamps, or separated tracks. Use `SpeechClient::create_stream` for incremental SSE events. Key tags can be attached with `CreateApiKeyRequest::builder().tags(...)`, replaced or cleared with `UpdateApiKeyRequest::builder().tags(...)`, and filtered using `ListApiKeysParams::builder().tag("team:billing")`. External key creation uses `ExternalApiKeyIdentity::new(user)`. See the [upgrade notes](MIGRATION.md#unreleased).
+Use `SpeechClient::create_with_delivery` to read signed URLs, buffered audio with timestamps, or separated tracks. Use `SpeechClient::create_stream` for incremental SSE events. Key tags can be attached with `CreateApiKeyRequest::builder().tags(...)`, replaced or cleared with `UpdateApiKeyRequest::builder().tags(...)`, and filtered using `ListApiKeysParams::builder().tag("team:billing")`. External key creation uses `ExternalApiKeyIdentity::new(user)`. See the [upgrade notes](MIGRATION.md#026x-to-0270).
 
 Vault reads follow the same domain-client style:
 
@@ -480,7 +480,14 @@ Start with [`docs/README.md`](docs/README.md) for grouped navigation across root
 
 ### Unreleased
 
-### Version 0.26.1 *(Latest)*
+### Version 0.27.0 *(Latest)*
+
+- Added 17 OpenAPI operations for batch cancellation, transcription and rerank catalogs, capacity policies, SCIM policy assignments, and SCIM organization role mappings.
+- Added API key tags and analytics grouping, speech timings, track separation and SSE, Messages MCP configuration, TEE routing, and updated image, video, and model metadata.
+- Requires `serde_json` 1.0.157 or later for RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
+- **Breaking change** — Remove uses of `ExternalApiKeyIdentity::api_key` and use `ExternalApiKeyIdentity::new(user)`. See the [0.27.0 migration guide](MIGRATION.md#026x-to-0270).
+
+### Version 0.26.1
 
 - Added `client.batches().get_results(...)` (`BatchResultsParams`, `BatchResultsPageResponse`) for cursor-paginated batch results (`GET /batches/{id}/results`).
 - Added `is_exclusive` on BYOK credentials, `allow_provisional_providers` and `allow_safety_retention_openai` on guardrails and model-availability policies, and `creator_user_id` filtering on `GET /keys`.
