@@ -241,3 +241,43 @@ fn messages_tool_input_examples_survive_round_trip() {
     assert_eq!(tool.extra["input_examples"][0]["city"], "Shanghai");
     assert_eq!(serde_json::to_value(tool).unwrap(), wire);
 }
+
+#[tokio::test]
+async fn poll_job_preserves_returned_path_and_query() {
+    use super::openapi_issue_312::spawn_raw_server;
+    use openrouter_rs::{OpenRouterClient, api::images::ImageGenerationJobResponse};
+
+    let (base, rx, server) = spawn_raw_server(
+        "200 OK",
+        "Content-Type: application/json\r\n",
+        json!({"id":"job","polling_url":"poll","status":"completed"})
+            .to_string()
+            .into_bytes(),
+    );
+    let client = OpenRouterClient::builder()
+        .base_url(&base)
+        .api_key("api-test")
+        .build()
+        .unwrap();
+    let job: ImageGenerationJobResponse = serde_json::from_value(json!({
+        "id":"job", "status":"pending",
+        "polling_url":format!("{base}/images/jobs/allocated?region=eu")
+    }))
+    .unwrap();
+    assert_eq!(
+        client.images().poll_job(&job).await.unwrap().status,
+        "completed"
+    );
+    let captured = rx.recv().unwrap();
+    server.join().unwrap();
+    assert_eq!(
+        captured.request_line,
+        "GET /api/v1/images/jobs/allocated?region=eu HTTP/1.1"
+    );
+    assert!(
+        captured
+            .request_text
+            .to_ascii_lowercase()
+            .contains("authorization: bearer api-test")
+    );
+}

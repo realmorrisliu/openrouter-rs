@@ -705,7 +705,19 @@ impl<'a> SpeechClient<'a> {
         .await
     }
 
-    /// Poll a generation job by its ID.
+    /// Poll using the regional URL returned by create_job.
+    pub async fn poll_job(
+        &self,
+        job: &audio::SpeechGenerationJobResponse,
+    ) -> Result<audio::SpeechGenerationJobResponse, OpenRouterError> {
+        crate::api::jobs::poll(
+            &self.client.request_context(self.client.require_api_key()?),
+            &job.polling_url,
+        )
+        .await
+    }
+
+    /// Look up an ID on the configured host. Prefer poll_job for submitted jobs.
     pub async fn get_job(
         &self,
         id: &str,
@@ -829,7 +841,19 @@ impl<'a> ImagesClient<'a> {
         .await
     }
 
-    /// Poll a generation job by its ID.
+    /// Poll using the regional URL returned by create_job.
+    pub async fn poll_job(
+        &self,
+        job: &images::ImageGenerationJobResponse,
+    ) -> Result<images::ImageGenerationJobResponse, OpenRouterError> {
+        crate::api::jobs::poll(
+            &self.client.request_context(self.client.require_api_key()?),
+            &job.polling_url,
+        )
+        .await
+    }
+
+    /// Look up an ID on the configured host. Prefer poll_job for submitted jobs.
     pub async fn get_job(
         &self,
         id: &str,

@@ -174,9 +174,9 @@ The canonical public surface is domain-oriented, and each endpoint family has ex
 | `responses()` | `create`, `stream`, `stream_unified` | `/responses` | API key |
 | `messages()` | `create`, `stream`, `stream_unified` | `/messages` | API key |
 | `rerank()` | `create`, `list_models` | `/rerank`, `/rerank/models` | Reranking requires an API key. The catalog also works without one. |
-| `audio().speech()` | `create_job`, `get_job`, `create`, `create_with_delivery`, `create_stream`, `list_models`, `get_model` | `/audio/speech` (legacy `/tts` fallback), `/audio/speech/jobs*`, `/audio/speech/models*` | Generation requires an API key. The catalog is public. |
+| `audio().speech()` | `create_job`, `poll_job`, `get_job`, `create`, `create_with_delivery`, `create_stream`, `list_models`, `get_model` | `/audio/speech` (legacy `/tts` fallback), `/audio/speech/jobs*`, `/audio/speech/models*` | Generation requires an API key. The catalog is public. |
 | `audio().transcriptions()` | `create`, `list_models`, `get_model` | `/audio/transcriptions*` | Transcribing requires an API key. The catalog is public. |
-| `images()` | `create_job`, `get_job`, `create`, `stream`, `list_models`, `list_model_endpoints` | `/images*` | API key |
+| `images()` | `create_job`, `poll_job`, `get_job`, `create`, `stream`, `list_models`, `list_model_endpoints` | `/images*` | API key |
 | `videos()` | `create`, `list_models`, `get_generation`, `get_content` | `/videos*` | API key |
 | `files()` | `usage`, `list`, `upload`, `get_metadata`, `download_content`, `delete` | `/files*` | API key |
 | `files()` | `list_container_files`, `get_container_file`, `download_container_file`, `promote_container_file` | `/containers/*/files*` | API key |

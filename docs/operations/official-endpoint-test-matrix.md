@@ -36,7 +36,7 @@ Chat response regression coverage:
 
 Drift review note:
 
-- Issue #318 (2026-12-15) adds ten operations. Local HTTP tests cover job submission and polling, storage caps, stable Decisions, and private-beta routing with management credentials. No live calls were added.
+- Issue #318 (2026-12-15) adds ten operations. Use `poll_job(&job)` to follow the regional URL returned by `create_job`. Use `get_job(id)` only when the configured host serves that ID. Local HTTP tests cover job submission and polling, storage caps, stable Decisions, and private-beta routing with management credentials. No live calls were added.
 - Existing JSON and string fields accept Responses clock items, audio URLs, new include values, provider names and batch endpoints. Key mutation helpers still return the key or success flag and discard envelope-level `propagation_seconds`. Header annotations do not change the two title headers already sent by the SDK.
 
 - Issue #315 (2026-12-08) accepts 17 operations for batch cancellation, rerank and transcription catalogs, capacity policy CRUD, SCIM group policy assignments and opt-outs, and SCIM organization role mappings. The local HTTP tests cover all 17. The public read-only contract tests cover rerank and both transcription catalog routes. Batch cancellation requires organization enablement. SCIM group policy assignments are an enterprise private beta. Management mutations are exercised locally.
@@ -122,9 +122,9 @@ Legend:
 | Official endpoint | SDK surface | SDK | Unit | Live | Priority |
 | --- | --- | --- | --- | --- | --- |
 | `POST /audio/speech/jobs` | `client.audio().speech().create_job(...)` | Yes | Path | No | P2 |
-| `GET /audio/speech/jobs/{jobId}` | `client.audio().speech().get_job(...)` | Yes | Path | No | P2 |
+| `GET /audio/speech/jobs/{jobId}` | `client.audio().speech().poll_job(...)` / `get_job(...)` | Yes | Path | No | P2 |
 | `POST /images/jobs` | `client.images().create_job(...)` | Yes | Path | No | P2 |
-| `GET /images/jobs/{jobId}` | `client.images().get_job(...)` | Yes | Path | No | P2 |
+| `GET /images/jobs/{jobId}` | `client.images().poll_job(...)` / `get_job(...)` | Yes | Path | No | P2 |
 | `GET /files/usage` | `client.files().usage(...)` | Yes | Path | No | P2 |
 | `POST /decisions` | `client.decisions().create_v1(...)` | Yes | Path | No | P2 |
 | `GET /routing/provider-configs` | `client.management().list_provider_routing_configs(...)` | Yes | Path | No | P2 |
