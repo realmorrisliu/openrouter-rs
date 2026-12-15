@@ -96,6 +96,8 @@ impl VideoFrameImage {
 #[non_exhaustive]
 pub struct VideoProviderOptions {
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub allow_fallbacks: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub zdr: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub data_collection: Option<String>,
@@ -127,6 +129,9 @@ pub enum VideoTask {
 #[builder(build_fn(error = "OpenRouterError"))]
 #[non_exhaustive]
 pub struct VideoGenerationRequest {
+    #[builder(setter(into, strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quality: Option<String>,
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub task: Option<VideoTask>,
@@ -231,6 +236,10 @@ pub struct VideoGenerationResponse {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct VideoModel {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub supported_qualities: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_resolution: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub supported_tasks: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]

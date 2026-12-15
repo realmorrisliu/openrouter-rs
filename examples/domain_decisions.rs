@@ -21,7 +21,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             }),
         )])
         .build()?;
-    let response = client.decisions().create(&request).await?;
+    let response = client.decisions().create_v1(&request).await?;
     println!("{:?}", response.answers);
     Ok(())
 }

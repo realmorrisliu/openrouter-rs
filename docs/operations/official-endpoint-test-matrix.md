@@ -1,6 +1,6 @@
 # Official Endpoint Test Matrix
 
-Snapshot date: 2026-12-08
+Snapshot date: 2026-12-15
 Source of truth: `https://openrouter.ai/openapi.json` (method+path extracted from latest spec)  
 Tracked baseline: `specs/openrouter/openapi-baseline.json`  
 Weekly drift workflow: `.github/workflows/openapi-drift.yml`
@@ -21,9 +21,9 @@ change.
 
 ## Coverage Summary
 
-- Official OpenAPI endpoints: `194` method+path entries.
-- SDK implementation coverage (`src/api` + domain client): `183 / 194` (`94.3%`).
-- Live integration coverage (`tests/integration`): `35 / 194` endpoints currently exercised.
+- Official OpenAPI endpoints: `204` method+path entries.
+- SDK implementation coverage (`src/api` + domain client): `193 / 204` (`94.6%`).
+- Live integration coverage (`tests/integration`): `35 / 204` endpoints currently exercised.
   - Covered live now: `GET /oauth/jwks`, `POST /chat/completions`, `POST /messages`, `POST /responses`, `POST /embeddings`, `POST /rerank`, `GET /key`, `GET /models`, `GET /models/user`, `GET /models/count`, `GET /models/{author}/{slug}/endpoints`, `GET /providers`, `GET /endpoints/zdr`, `GET /embeddings/models`, `GET /keys`, `POST /keys`, `GET /keys/{hash}`, `PATCH /keys/{hash}`, `DELETE /keys/{hash}`, `GET /guardrails`, `POST /guardrails`, `GET /guardrails/{id}`, `PATCH /guardrails/{id}`, `DELETE /guardrails/{id}`, `GET /organization/members`, `GET /tools`, `GET /tools/{name}`, `GET /audio/speech/models`, `GET /audio/speech/models/{author}/{slug}`, `GET /audio/transcriptions/models`, `GET /audio/transcriptions/models/{author}/{slug}`, `GET /rerank/models`, `GET /credits/purchases`, `GET /credits/purchases/setup`, `GET /credits/purchases/SKILL.md`
 
 Chat response regression coverage:
@@ -35,6 +35,9 @@ Chat response regression coverage:
 - Issues #259/#260: local serde/request tests cover non-streaming assistant-message replay (including null content, signed/encrypted reasoning and modeled metadata), getter behavior for streaming/legacy choices, and optional prompt-cache usage in both response envelopes. Regression coverage also verifies all four official reasoning variants across message replay and both chat stream adapters. The streaming tool example has a local test for ordered multi-chunk replay, including repeated reasoning indices. No new endpoint or live qualification is claimed. The CLI has no chat command consuming these types.
 
 Drift review note:
+
+- Issue #318 (2026-12-15) adds ten operations. Local HTTP tests cover job submission and polling, storage caps, stable Decisions, and private-beta routing with management credentials. No live calls were added.
+- Existing JSON and string fields accept Responses clock items, audio URLs, new include values, provider names and batch endpoints. Key mutation helpers still return the key or success flag and discard envelope-level `propagation_seconds`. Header annotations do not change the two title headers already sent by the SDK.
 
 - Issue #315 (2026-12-08) accepts 17 operations for batch cancellation, rerank and transcription catalogs, capacity policy CRUD, SCIM group policy assignments and opt-outs, and SCIM organization role mappings. The local HTTP tests cover all 17. The public read-only contract tests cover rerank and both transcription catalog routes. Batch cancellation requires organization enablement. SCIM group policy assignments are an enterprise private beta. Management mutations are exercised locally.
 - Existing operations gained API key tags, analytics tag grouping, TEE routing, speech video references and new output modes, Messages MCP server configuration and history blocks, image-only requests, video tasks, catalog modalities and open weight metadata, organization-member external IDs, billed generation duration, and policy assignment moves. The obsolete external API key value was removed from key creation. The CLI keeps its existing command flags. Its serialized key and organization responses can include the new fields.
@@ -118,6 +121,16 @@ Legend:
 
 | Official endpoint | SDK surface | SDK | Unit | Live | Priority |
 | --- | --- | --- | --- | --- | --- |
+| `POST /audio/speech/jobs` | `client.audio().speech().create_job(...)` | Yes | Path | No | P2 |
+| `GET /audio/speech/jobs/{jobId}` | `client.audio().speech().get_job(...)` | Yes | Path | No | P2 |
+| `POST /images/jobs` | `client.images().create_job(...)` | Yes | Path | No | P2 |
+| `GET /images/jobs/{jobId}` | `client.images().get_job(...)` | Yes | Path | No | P2 |
+| `GET /files/usage` | `client.files().usage(...)` | Yes | Path | No | P2 |
+| `POST /decisions` | `client.decisions().create_v1(...)` | Yes | Path | No | P2 |
+| `GET /routing/provider-configs` | `client.management().list_provider_routing_configs(...)` | Yes | Path | No | P2 |
+| `GET /routing/provider-configs/{workspace_id}` | `client.management().get_provider_routing_config(...)` | Yes | Path | No | P2 |
+| `PATCH /routing/provider-configs/{workspace_id}` | `client.management().update_provider_routing_config(...)` | Yes | Path | No | P2 |
+| `DELETE /routing/provider-configs/{workspace_id}` | `client.management().delete_provider_routing_config(...)` | Yes | Path | No | P2 |
 | `GET /activity` | `client.management().get_activity(...)` | Yes | Path | No | P1 |
 | `GET /analytics/meta` | `client.management().get_analytics_meta()` | Yes | Path | No | P1 |
 | `POST /analytics/query` | `client.management().query_analytics(...)` | Yes | Path | No | P1 |

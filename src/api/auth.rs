@@ -151,8 +151,12 @@ pub(crate) async fn create_auth_code_with_client(
 #[builder(build_fn(error = "OpenRouterError"))]
 #[non_exhaustive]
 pub struct OAuthTokenExchangeRequest {
-    #[builder(setter(into))]
+    #[builder(setter(into), default)]
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub federation_policy_id: String,
+    #[builder(setter(into, strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resource: Option<String>,
     #[builder(setter(into))]
     /// Compact three-part JWT validated by the workload federation policy.
     pub subject_token: String,

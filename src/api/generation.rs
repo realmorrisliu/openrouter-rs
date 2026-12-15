@@ -63,6 +63,12 @@ pub struct ProviderResponse {
 #[non_exhaustive]
 pub struct GenerationData {
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub upstream_inference_completions_cost: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub upstream_inference_prompt_cost: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub upstream_inference_request_cost: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub billed_duration_ms: Option<u64>,
     pub id: String,
     pub total_cost: f64,

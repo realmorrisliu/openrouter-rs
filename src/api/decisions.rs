@@ -18,9 +18,16 @@ use crate::{
 #[builder(build_fn(error = "OpenRouterError"))]
 #[non_exhaustive]
 pub struct DecisionsRequest {
+    #[builder(setter(into, strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reference_date: Option<String>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub assets: Option<HashMap<String, Value>>,
     #[builder(setter(into))]
     pub model: String,
-    #[builder(setter(into))]
+    #[builder(setter(into), default)]
+    #[serde(skip_serializing_if = "Value::is_null")]
     pub state: Value,
     #[builder(setter(custom))]
     pub questions: HashMap<String, Value>,
@@ -64,6 +71,8 @@ impl DecisionsRequestBuilder {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct DecisionsUsage {
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
     pub input_tokens: u64,
     pub output_tokens: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -73,6 +82,12 @@ pub struct DecisionsUsage {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct DecisionsResponse {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub annotations: Option<Vec<Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state_text: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub truncated: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     pub model: String,
@@ -133,4 +148,20 @@ pub(crate) async fn create_system_one_with_client(
     )?;
     let response = request_builder.json(request).send().await?;
     transport_response::parse_or_error(response, "system one").await
+}
+
+pub(crate) async fn create_v1(
+    ctx: &RequestContext<'_>,
+    request: &DecisionsRequest,
+) -> Result<DecisionsResponse, OpenRouterError> {
+    let url = format!("{}/decisions", ctx.base_url);
+    let req = transport_request::with_client_request_headers(
+        transport_request::post(ctx.http_client, &url),
+        ctx.credential,
+        ctx.x_title,
+        ctx.http_referer,
+        ctx.app_categories,
+    )?
+    .json(request);
+    transport_response::send_json(req, "decisions").await
 }
