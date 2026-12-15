@@ -2,7 +2,7 @@
 
 This document keeps historical migration guides intact because the repo still smoke-tests older domain/naming transitions.
 
-## Unreleased
+## 0.27.x to 0.28.0
 
 - Use `client.decisions().create_v1(&request)` for the stable Decisions API. Existing `create` calls still target `/api/alpha/decisions`.
 - Existing OAuth workload exchanges can keep passing `federation_policy_id`. For workspace selection by resource, pass the full workspace URL to `.resource(...)` and omit the policy ID.

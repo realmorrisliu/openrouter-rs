@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-15
+
 ### Added
 
-- Submit and poll speech and image jobs, query file storage usage, and call stable Decisions with assets and a reference date.
+- Submit speech and image jobs with `create_job` and follow their regional polling URLs with `poll_job(&job)`.
+- Query file storage usage and call stable Decisions with assets and a reference date.
 - Manage enterprise provider routing configurations with a management key, including conditional updates and deletes.
 - Support workspace resource indicators for OAuth exchange, named guardrail filters, video quality and fallback controls, experimental reasoning settings, and per-request inference costs.
 
