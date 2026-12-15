@@ -25,7 +25,7 @@ Type-safe, async Rust SDK for the OpenRouter API.
 
 ```toml
 [dependencies]
-openrouter-rs = "0.27.0"
+openrouter-rs = "0.28.0"
 tokio = { version = "1", features = ["full"] }
 ```
 
@@ -118,7 +118,7 @@ Legacy text completions are opt-in:
 
 ```toml
 [dependencies]
-openrouter-rs = { version = "0.27.0", features = ["legacy-completions"] }
+openrouter-rs = { version = "0.28.0", features = ["legacy-completions"] }
 ```
 
 ### HTTP backends and WASI
@@ -134,7 +134,7 @@ For a WASI component, disable the default reqwest backend and enable `wasip3`:
 
 ```toml
 [dependencies]
-openrouter-rs = { version = "0.27.0", default-features = false, features = ["wasip3"] }
+openrouter-rs = { version = "0.28.0", default-features = false, features = ["wasip3"] }
 ```
 
 The client API is the same on both backends, including streaming. When both features are on a WASI target, the default client uses `wasi:http`. The embedding host controls TLS, networking, redirects and timeouts; configure those policies in the host rather than assuming reqwest settings apply.
@@ -481,7 +481,14 @@ Start with [`docs/README.md`](docs/README.md) for grouped navigation across root
 
 ### Unreleased
 
-### Version 0.27.0 *(Latest)*
+### Version 0.28.0 *(Latest)*
+
+- Submit speech and image jobs with `create_job` and use `poll_job(&job)` to follow the regional polling URL.
+- Check storage usage with `files().usage(...)` and use `decisions().create_v1(...)` for stable Decisions.
+- Manage workspace provider routing with conditional updates and deletes in the enterprise private beta.
+- Select OAuth workspaces by resource URL, name guardrail filters, configure video quality and fallbacks, and inspect per-request costs. See the [0.28.0 migration guide](MIGRATION.md#027x-to-0280).
+
+### Version 0.27.0
 
 - Added 17 OpenAPI operations for batch cancellation, transcription and rerank catalogs, capacity policies, SCIM policy assignments, and SCIM organization role mappings.
 - Added API key tags and analytics grouping, speech timings, track separation and SSE, Messages MCP configuration, TEE routing, and updated image, video, and model metadata.
