@@ -92,3 +92,4 @@ pub fn test_client_with_attribution(
     }
     builder.build().expect("test client should build")
 }
+pub mod openapi_issue_318;

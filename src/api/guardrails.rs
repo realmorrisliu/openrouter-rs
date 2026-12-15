@@ -75,6 +75,8 @@ impl ContentFilterBuiltinEntry {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ContentFilterEntry {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     pub pattern: String,
     pub action: ContentFilterAction,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -85,6 +87,7 @@ impl ContentFilterEntry {
     pub fn new(pattern: impl Into<String>, action: ContentFilterAction) -> Self {
         Self {
             pattern: pattern.into(),
+            name: None,
             action,
             label: None,
         }
@@ -100,6 +103,8 @@ impl ContentFilterEntry {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ContentFilterReadEntry {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     pub pattern: String,
     pub action: ContentFilterAction,
     #[serde(skip_serializing_if = "Option::is_none")]

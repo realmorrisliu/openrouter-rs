@@ -2,6 +2,11 @@
 
 This document keeps historical migration guides intact because the repo still smoke-tests older domain/naming transitions.
 
+## Unreleased
+
+- Use `client.decisions().create_v1(&request)` for the stable Decisions API. Existing `create` calls still target `/api/alpha/decisions`.
+- Existing OAuth workload exchanges can keep passing `federation_policy_id`. For workspace selection by resource, pass the full workspace URL to `.resource(...)` and omit the policy ID.
+
 ## 0.26.x to 0.27.0
 
 - Create external-user API keys with `ExternalApiKeyIdentity::new(user)`. Remove any assignment to `ExternalApiKeyIdentity::api_key`. OpenRouter generates and returns the new key in the create response.

@@ -145,6 +145,7 @@ pub mod generation;
 pub mod guardrail_policies;
 pub mod guardrails;
 pub mod images;
+pub(crate) mod jobs;
 pub mod messages;
 pub mod models;
 pub mod observability;
@@ -153,6 +154,7 @@ pub mod presets;
 pub mod private_providers;
 pub mod rerank;
 pub mod responses;
+pub mod routing;
 pub mod scim;
 pub mod tools;
 #[deprecated(note = "use api::audio for the canonical /audio/speech surface")]

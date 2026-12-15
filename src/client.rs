@@ -8,7 +8,7 @@ use crate::{
         analytics, api_keys, audio, auth, batches, byok, chat, credits, decisions, discovery,
         embeddings, external_users, files, generation, guardrail_policies, guardrails, images,
         messages, models, observability, organization, presets, private_providers, rerank,
-        responses, scim, tools, vault, videos, workspaces,
+        responses, routing, scim, tools, vault, videos, workspaces,
     },
     error::OpenRouterError,
     strip_option_vec_setter,
@@ -450,6 +450,18 @@ pub struct DecisionsClient<'a> {
 }
 
 impl DecisionsClient<'_> {
+    /// Stable POST /decisions. The original create method targets the alpha route.
+    pub async fn create_v1(
+        &self,
+        request: &decisions::DecisionsRequest,
+    ) -> Result<decisions::DecisionsResponse, OpenRouterError> {
+        decisions::create_v1(
+            &self.client.request_context(self.client.require_api_key()?),
+            request,
+        )
+        .await
+    }
+
     pub async fn create(
         &self,
         request: &decisions::DecisionsRequest,
@@ -680,6 +692,44 @@ pub struct SpeechClient<'a> {
 }
 
 impl<'a> SpeechClient<'a> {
+    /// Submit a job for signed URL delivery (POST /audio/speech/jobs).
+    pub async fn create_job(
+        &self,
+        request: &audio::SpeechRequest,
+    ) -> Result<audio::SpeechGenerationJobResponse, OpenRouterError> {
+        crate::api::jobs::submit(
+            &self.client.request_context(self.client.require_api_key()?),
+            "audio/speech/jobs",
+            request,
+        )
+        .await
+    }
+
+    /// Poll using the regional URL returned by create_job.
+    pub async fn poll_job(
+        &self,
+        job: &audio::SpeechGenerationJobResponse,
+    ) -> Result<audio::SpeechGenerationJobResponse, OpenRouterError> {
+        crate::api::jobs::poll(
+            &self.client.request_context(self.client.require_api_key()?),
+            &job.polling_url,
+        )
+        .await
+    }
+
+    /// Look up an ID on the configured host. Prefer poll_job for submitted jobs.
+    pub async fn get_job(
+        &self,
+        id: &str,
+    ) -> Result<audio::SpeechGenerationJobResponse, OpenRouterError> {
+        crate::api::jobs::get(
+            &self.client.request_context(self.client.require_api_key()?),
+            "audio/speech/jobs",
+            id,
+        )
+        .await
+    }
+
     /// List models in the public text-to-speech catalog.
     pub async fn list_models(&self) -> Result<Vec<audio::SpeechModel>, OpenRouterError> {
         audio::list_speech_models(&self.client.request_context("")).await
@@ -778,6 +828,44 @@ pub struct ImagesClient<'a> {
 }
 
 impl<'a> ImagesClient<'a> {
+    /// Submit a job for signed URL delivery (POST /images/jobs).
+    pub async fn create_job(
+        &self,
+        request: &images::ImageGenerationRequest,
+    ) -> Result<images::ImageGenerationJobResponse, OpenRouterError> {
+        crate::api::jobs::submit(
+            &self.client.request_context(self.client.require_api_key()?),
+            "images/jobs",
+            &request.stream(false),
+        )
+        .await
+    }
+
+    /// Poll using the regional URL returned by create_job.
+    pub async fn poll_job(
+        &self,
+        job: &images::ImageGenerationJobResponse,
+    ) -> Result<images::ImageGenerationJobResponse, OpenRouterError> {
+        crate::api::jobs::poll(
+            &self.client.request_context(self.client.require_api_key()?),
+            &job.polling_url,
+        )
+        .await
+    }
+
+    /// Look up an ID on the configured host. Prefer poll_job for submitted jobs.
+    pub async fn get_job(
+        &self,
+        id: &str,
+    ) -> Result<images::ImageGenerationJobResponse, OpenRouterError> {
+        crate::api::jobs::get(
+            &self.client.request_context(self.client.require_api_key()?),
+            "images/jobs",
+            id,
+        )
+        .await
+    }
+
     /// Submit an image generation request (`POST /images`).
     pub async fn create(
         &self,
@@ -889,6 +977,14 @@ pub struct FilesClient<'a> {
 }
 
 impl<'a> FilesClient<'a> {
+    /// Account storage cap and per-workspace usage.
+    pub async fn usage(
+        &self,
+        workspace_id: Option<&str>,
+    ) -> Result<files::FileUsage, OpenRouterError> {
+        files::usage(&self.client.request_context(self.api_key()?), workspace_id).await
+    }
+
     /// POST `/containers/{}/files/{}/promote`.
     pub async fn promote_container_file(
         &self,
@@ -1359,6 +1455,53 @@ pub struct ManagementClient<'a> {
 }
 
 impl<'a> ManagementClient<'a> {
+    /// Delete enterprise workspace routing configuration (private beta).
+    pub async fn delete_provider_routing_config(
+        &self,
+        workspace_id: &str,
+        updated_at: Option<&str>,
+    ) -> Result<routing::DeleteProviderRoutingConfigResponse, OpenRouterError> {
+        routing::delete(
+            &self.client.request_context(self.management_key()?),
+            workspace_id,
+            updated_at,
+        )
+        .await
+    }
+
+    /// Update enterprise workspace routing configuration (private beta).
+    pub async fn update_provider_routing_config(
+        &self,
+        workspace_id: &str,
+        patch: &routing::UpdateProviderRoutingConfigRequest,
+    ) -> Result<routing::ProviderRoutingConfig, OpenRouterError> {
+        routing::update(
+            &self.client.request_context(self.management_key()?),
+            workspace_id,
+            patch,
+        )
+        .await
+    }
+
+    /// Get enterprise workspace routing configuration (private beta).
+    pub async fn get_provider_routing_config(
+        &self,
+        workspace_id: &str,
+    ) -> Result<routing::ProviderRoutingConfig, OpenRouterError> {
+        routing::get(
+            &self.client.request_context(self.management_key()?),
+            workspace_id,
+        )
+        .await
+    }
+
+    /// List enterprise workspace routing configuration (private beta).
+    pub async fn list_provider_routing_configs(
+        &self,
+    ) -> Result<Vec<routing::ProviderRoutingConfig>, OpenRouterError> {
+        routing::list(&self.client.request_context(self.management_key()?)).await
+    }
+
     /// Create an API key with external identity and workspace options.
     pub async fn create_api_key_with_options(
         &self,

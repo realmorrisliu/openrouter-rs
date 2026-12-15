@@ -24,13 +24,22 @@ use serde_json::{Value, json};
 
 use super::openapi_issue_312::spawn_raw_server;
 
-fn capture(
+pub(super) fn capture(
+    response: Value,
+    expected_line: &str,
+    credential: Option<&str>,
+) -> (OpenRouterClient, impl FnOnce() -> Option<Value>) {
+    capture_status("200 OK", response, expected_line, credential)
+}
+
+pub(super) fn capture_status(
+    status: &'static str,
     response: Value,
     expected_line: &str,
     credential: Option<&str>,
 ) -> (OpenRouterClient, impl FnOnce() -> Option<Value>) {
     let (url, rx, server) = spawn_raw_server(
-        "200 OK",
+        status,
         "Content-Type: application/json\r\n",
         response.to_string().into_bytes(),
     );

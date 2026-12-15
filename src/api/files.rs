@@ -568,3 +568,31 @@ pub(crate) async fn promote_container_file_with_client(
     let req = req;
     transport_response::send_json(req, "promote_container_file").await
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct WorkspaceFileUsage {
+    pub workspace_id: String,
+    pub file_bytes: u64,
+    pub session_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct FileUsage {
+    pub used_bytes: u64,
+    pub limit_bytes: Option<u64>,
+    pub workspace: WorkspaceFileUsage,
+}
+
+pub(crate) async fn usage(
+    ctx: &RequestContext<'_>,
+    workspace_id: Option<&str>,
+) -> Result<FileUsage, OpenRouterError> {
+    let url = format!("{}/files/usage", ctx.base_url);
+    let req = transport_request::with_bearer_auth(
+        transport_request::get(ctx.http_client, &url),
+        ctx.credential,
+    );
+    transport_response::send_json(apply_workspace_query(req, workspace_id), "file usage").await
+}
