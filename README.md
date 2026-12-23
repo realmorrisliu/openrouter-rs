@@ -25,7 +25,7 @@ Type-safe, async Rust SDK for the OpenRouter API.
 
 ```toml
 [dependencies]
-openrouter-rs = "0.28.0"
+openrouter-rs = "0.29.0"
 tokio = { version = "1", features = ["full"] }
 ```
 
@@ -118,7 +118,7 @@ Legacy text completions are opt-in:
 
 ```toml
 [dependencies]
-openrouter-rs = { version = "0.28.0", features = ["legacy-completions"] }
+openrouter-rs = { version = "0.29.0", features = ["legacy-completions"] }
 ```
 
 ### HTTP backends and WASI
@@ -134,7 +134,7 @@ For a WASI component, disable the default reqwest backend and enable `wasip3`:
 
 ```toml
 [dependencies]
-openrouter-rs = { version = "0.28.0", default-features = false, features = ["wasip3"] }
+openrouter-rs = { version = "0.29.0", default-features = false, features = ["wasip3"] }
 ```
 
 The client API is the same on both backends, including streaming. When both features are on a WASI target, the default client uses `wasi:http`. The embedding host controls TLS, networking, redirects and timeouts; configure those policies in the host rather than assuming reqwest settings apply.
@@ -481,7 +481,13 @@ Start with [`docs/README.md`](docs/README.md) for grouped navigation across root
 
 ### Unreleased
 
-### Version 0.28.0 *(Latest)*
+### Version 0.29.0 *(Latest)*
+
+- Additive typed Responses API items (`ResponsesInputItem`, `ResponsesOutputItem` with `Unknown(Value)` fallback and lossless replay via `From<ResponsesOutputItem> for ResponsesInputItem`, `ResponsesFunctionTool`, and `ResponsesUsage`) alongside existing raw `Value` fields.
+- Management-key CRUD for organization-wide API key tag key definitions (`/api-key-tags*`) and workspace shadow routing rules and target discovery (`/routing/shadow-rules*`).
+- Product feedback submission (`POST /feedback`) supporting both API-key and anonymous calls, plus stable OpenAPI schema additions across credits, key data policies, guardrails (`enforce_verified_zdr`), organization/workspace tag policies, generation metadata, benchmarks, endpoint realtime telemetry, video offsets/FPS, image edit details, and prompt cache write token details.
+
+### Version 0.28.0
 
 - Submit speech and image jobs with `create_job` and use `poll_job(&job)` to follow the regional polling URL.
 - Check storage usage with `files().usage(...)` and use `decisions().create_v1(...)` for stable Decisions.
