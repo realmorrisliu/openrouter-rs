@@ -99,6 +99,16 @@ pub struct AnthropicCacheCreation {
     pub ephemeral_1h_input_tokens: u64,
 }
 
+/// Breakdown of cache write tokens by TTL tier.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CacheWriteTokensDetails {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ttl_30m_tokens: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ttl_12h_tokens: Option<u32>,
+}
+
 /// Prompt token breakdown, including provider-reported cache reads and writes.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
@@ -107,6 +117,8 @@ pub struct PromptTokensDetails {
     pub cached_tokens: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cache_write_tokens: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache_write_tokens_details: Option<CacheWriteTokensDetails>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub audio_tokens: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]

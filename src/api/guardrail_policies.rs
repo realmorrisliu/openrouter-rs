@@ -114,6 +114,9 @@ pub struct GuardrailModelAvailabilityPolicyConfig {
     pub enforce_zdr: Option<bool>,
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub enforce_verified_zdr: Option<bool>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub enforce_zdr_anthropic: Option<bool>,
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]

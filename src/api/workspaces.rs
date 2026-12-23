@@ -20,6 +20,16 @@ struct ListWorkspacesQuery {
     limit: Option<u32>,
 }
 
+/// Workspace-level API key tag policy returned by workspace read endpoints.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct WorkspaceApiKeyTagPolicy {
+    pub is_tags_required_on_new_keys: bool,
+    pub required_tag_keys: Vec<String>,
+    pub effective_required_tag_keys: Vec<String>,
+    pub is_admin_defined_keys_only: bool,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct Workspace {
@@ -50,6 +60,10 @@ pub struct Workspace {
     pub is_data_discount_logging_enabled: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disabled_server_tools: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_key_tag_policy: Option<WorkspaceApiKeyTagPolicy>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shadow_api_key_hash: Option<String>,
     pub created_at: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub updated_at: Option<String>,
@@ -155,6 +169,16 @@ pub struct UpdateWorkspaceRequest {
         skip_serializing_if = "Option::is_none"
     )]
     pub disabled_server_tools: Option<Option<Vec<String>>>,
+    #[builder(setter(strip_option), default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_key_tag_policy: Option<crate::api::organization::ApiKeyTagPolicy>,
+    #[builder(setter(custom), default)]
+    #[serde(
+        default,
+        deserialize_with = "crate::utils::deserialize_nullable_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub shadow_api_key_hash: Option<Option<String>>,
 }
 
 impl UpdateWorkspaceRequestBuilder {
@@ -169,6 +193,16 @@ impl UpdateWorkspaceRequestBuilder {
 
     pub fn clear_disabled_server_tools(&mut self) -> &mut Self {
         self.disabled_server_tools = Some(Some(None));
+        self
+    }
+
+    pub fn shadow_api_key_hash(&mut self, hash: impl Into<String>) -> &mut Self {
+        self.shadow_api_key_hash = Some(Some(Some(hash.into())));
+        self
+    }
+
+    pub fn clear_shadow_api_key_hash(&mut self) -> &mut Self {
+        self.shadow_api_key_hash = Some(Some(None));
         self
     }
 }
@@ -217,6 +251,12 @@ impl Serialize for UpdateWorkspaceRequestWithClearedIoLoggingApiKeyIds<'_> {
         }
         if let Some(value) = &self.request.disabled_server_tools {
             map.serialize_entry("disabled_server_tools", value)?;
+        }
+        if let Some(value) = &self.request.api_key_tag_policy {
+            map.serialize_entry("api_key_tag_policy", value)?;
+        }
+        if let Some(value) = &self.request.shadow_api_key_hash {
+            map.serialize_entry("shadow_api_key_hash", value)?;
         }
         map.end()
     }

@@ -5,9 +5,9 @@ use futures_util::stream::BoxStream;
 use crate::api::legacy::completion;
 use crate::{
     api::{
-        analytics, api_keys, audio, auth, batches, byok, chat, credits, decisions, discovery,
-        embeddings, external_users, files, generation, guardrail_policies, guardrails, images,
-        messages, models, observability, organization, presets, private_providers, rerank,
+        analytics, api_key_tags, api_keys, audio, auth, batches, byok, chat, credits, decisions,
+        discovery, embeddings, external_users, files, generation, guardrail_policies, guardrails,
+        images, messages, models, observability, organization, presets, private_providers, rerank,
         responses, routing, scim, tools, vault, videos, workspaces,
     },
     error::OpenRouterError,
@@ -1502,6 +1502,120 @@ impl<'a> ManagementClient<'a> {
         routing::list(&self.client.request_context(self.management_key()?)).await
     }
 
+    /// List shadow routing rules for a workspace (`GET /routing/shadow-rules`, private beta).
+    pub async fn list_shadow_rules(
+        &self,
+        workspace_id: &str,
+    ) -> Result<Vec<routing::ShadowRule>, OpenRouterError> {
+        routing::list_shadow_rules(
+            &self.client.request_context(self.management_key()?),
+            workspace_id,
+        )
+        .await
+    }
+
+    /// Create a workspace shadow routing rule (`POST /routing/shadow-rules`, private beta).
+    pub async fn create_shadow_rule(
+        &self,
+        request: &routing::CreateShadowRuleRequest,
+    ) -> Result<routing::ShadowRule, OpenRouterError> {
+        routing::create_shadow_rule(
+            &self.client.request_context(self.management_key()?),
+            request,
+        )
+        .await
+    }
+
+    /// List eligible endpoint and BYOK targets for shadow routing (`GET /routing/shadow-rules/targets`, private beta).
+    pub async fn list_shadow_rule_targets(
+        &self,
+        workspace_id: &str,
+        model: Option<&str>,
+    ) -> Result<routing::ShadowRuleTargets, OpenRouterError> {
+        routing::list_shadow_rule_targets(
+            &self.client.request_context(self.management_key()?),
+            workspace_id,
+            model,
+        )
+        .await
+    }
+
+    /// Fetch a single shadow routing rule (`GET /routing/shadow-rules/{id}`, private beta).
+    pub async fn get_shadow_rule(&self, id: &str) -> Result<routing::ShadowRule, OpenRouterError> {
+        routing::get_shadow_rule(&self.client.request_context(self.management_key()?), id).await
+    }
+
+    /// Update a shadow routing rule (`PATCH /routing/shadow-rules/{id}`, private beta).
+    pub async fn update_shadow_rule(
+        &self,
+        id: &str,
+        patch: &routing::UpdateShadowRuleRequest,
+    ) -> Result<routing::ShadowRule, OpenRouterError> {
+        routing::update_shadow_rule(
+            &self.client.request_context(self.management_key()?),
+            id,
+            patch,
+        )
+        .await
+    }
+
+    /// Delete a shadow routing rule (`DELETE /routing/shadow-rules/{id}`, private beta).
+    pub async fn delete_shadow_rule(
+        &self,
+        id: &str,
+    ) -> Result<routing::DeleteShadowRuleResponse, OpenRouterError> {
+        routing::delete_shadow_rule(&self.client.request_context(self.management_key()?), id).await
+    }
+
+    /// List organization-wide API key tag key definitions (`GET /api-key-tags`).
+    pub async fn list_api_key_tags(
+        &self,
+    ) -> Result<Vec<api_key_tags::ApiKeyTagDefinition>, OpenRouterError> {
+        api_key_tags::list(&self.client.request_context(self.management_key()?)).await
+    }
+
+    /// Create an organization-wide API key tag key definition (`POST /api-key-tags`).
+    pub async fn create_api_key_tag(
+        &self,
+        request: &api_key_tags::CreateApiKeyTagRequest,
+    ) -> Result<api_key_tags::ApiKeyTagDefinition, OpenRouterError> {
+        api_key_tags::create(
+            &self.client.request_context(self.management_key()?),
+            request,
+        )
+        .await
+    }
+
+    /// Fetch one organization-wide API key tag key definition (`GET /api-key-tags/{key}`).
+    pub async fn get_api_key_tag(
+        &self,
+        key: &str,
+    ) -> Result<api_key_tags::ApiKeyTagDefinition, OpenRouterError> {
+        api_key_tags::get(&self.client.request_context(self.management_key()?), key).await
+    }
+
+    /// Update an organization-wide API key tag key definition (`PATCH /api-key-tags/{key}`).
+    pub async fn update_api_key_tag(
+        &self,
+        key: &str,
+        request: &api_key_tags::UpdateApiKeyTagRequest,
+    ) -> Result<api_key_tags::ApiKeyTagDefinition, OpenRouterError> {
+        api_key_tags::update(
+            &self.client.request_context(self.management_key()?),
+            key,
+            request,
+        )
+        .await
+    }
+
+    /// Delete an organization-wide API key tag key definition (`DELETE /api-key-tags/{key}`).
+    pub async fn delete_api_key_tag(
+        &self,
+        key: &str,
+    ) -> Result<api_key_tags::DeleteApiKeyTagResponse, OpenRouterError> {
+        api_key_tags::delete(&self.client.request_context(self.management_key()?), key).await
+    }
+
     /// Create an API key with external identity and workspace options.
     pub async fn create_api_key_with_options(
         &self,
@@ -2226,6 +2340,22 @@ impl<'a> ManagementClient<'a> {
     ) -> Result<generation::GenerationFeedbackData, OpenRouterError> {
         generation::submit_generation_feedback_with_client(
             &self.client.request_context(self.management_key()?),
+            request,
+        )
+        .await
+    }
+
+    /// Submit general OpenRouter product feedback (`POST /feedback`).
+    ///
+    /// No API key is required; if an API key is configured on the client, it is
+    /// sent as Bearer auth to associate the report with the account.
+    pub async fn submit_product_feedback(
+        &self,
+        request: &generation::ProductFeedbackRequest,
+    ) -> Result<generation::ProductFeedbackReceipt, OpenRouterError> {
+        let credential = self.client.api_key.as_deref().unwrap_or("");
+        generation::submit_product_feedback_with_client(
+            &self.client.request_context(credential),
             request,
         )
         .await

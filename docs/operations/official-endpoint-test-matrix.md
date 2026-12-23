@@ -1,6 +1,6 @@
 # Official Endpoint Test Matrix
 
-Snapshot date: 2026-12-15
+Snapshot date: 2026-12-23
 Source of truth: `https://openrouter.ai/openapi.json` (method+path extracted from latest spec)  
 Tracked baseline: `specs/openrouter/openapi-baseline.json`  
 Weekly drift workflow: `.github/workflows/openapi-drift.yml`
@@ -21,9 +21,9 @@ change.
 
 ## Coverage Summary
 
-- Official OpenAPI endpoints: `204` method+path entries.
-- SDK implementation coverage (`src/api` + domain client): `193 / 204` (`94.6%`).
-- Live integration coverage (`tests/integration`): `35 / 204` endpoints currently exercised.
+- Official OpenAPI endpoints: `216` method+path entries.
+- SDK implementation coverage (`src/api` + domain client): `205 / 216` (`94.9%`).
+- Live integration coverage (`tests/integration`): `35 / 216` endpoints currently exercised.
   - Covered live now: `GET /oauth/jwks`, `POST /chat/completions`, `POST /messages`, `POST /responses`, `POST /embeddings`, `POST /rerank`, `GET /key`, `GET /models`, `GET /models/user`, `GET /models/count`, `GET /models/{author}/{slug}/endpoints`, `GET /providers`, `GET /endpoints/zdr`, `GET /embeddings/models`, `GET /keys`, `POST /keys`, `GET /keys/{hash}`, `PATCH /keys/{hash}`, `DELETE /keys/{hash}`, `GET /guardrails`, `POST /guardrails`, `GET /guardrails/{id}`, `PATCH /guardrails/{id}`, `DELETE /guardrails/{id}`, `GET /organization/members`, `GET /tools`, `GET /tools/{name}`, `GET /audio/speech/models`, `GET /audio/speech/models/{author}/{slug}`, `GET /audio/transcriptions/models`, `GET /audio/transcriptions/models/{author}/{slug}`, `GET /rerank/models`, `GET /credits/purchases`, `GET /credits/purchases/setup`, `GET /credits/purchases/SKILL.md`
 
 Chat response regression coverage:
@@ -35,6 +35,10 @@ Chat response regression coverage:
 - Issues #259/#260: local serde/request tests cover non-streaming assistant-message replay (including null content, signed/encrypted reasoning and modeled metadata), getter behavior for streaming/legacy choices, and optional prompt-cache usage in both response envelopes. Regression coverage also verifies all four official reasoning variants across message replay and both chat stream adapters. The streaming tool example has a local test for ordered multi-chunk replay, including repeated reasoning indices. No new endpoint or live qualification is claimed. The CLI has no chat command consuming these types.
 
 Drift review note:
+
+- Issue #321 (2026-12-23) accepts all twelve added operations: organization-wide API key tag definitions (`GET/POST /api-key-tags`, `GET/PATCH/DELETE /api-key-tags/{key}`), workspace shadow routing rules and target discovery (`GET/POST /routing/shadow-rules`, `GET /routing/shadow-rules/targets`, `GET/PATCH/DELETE /routing/shadow-rules/{id}`), and general product feedback (`POST /feedback`, works anonymously or with an optional API key). Local HTTP tests in `tests/unit/openapi_issue_321.rs` cover all twelve operations, URL-encoded path segments, explicit null-clearing PATCH payloads, and management/API/anonymous auth behavior; no live calls were added.
+- Accepted stable schema additions on existing endpoints: `CreditsData::{grant_credits, grant_usage}`, `ApiKeyDetails::data_policy` (`KeyDataPolicy`, `KeyDataPolicyZdrRequired`), `enforce_verified_zdr` on guardrails and `GuardrailModelAvailabilityPolicyConfig`, `ApiKeyTagPolicy` on organization settings and workspaces (`WorkspaceApiKeyTagPolicy`, `shadow_api_key_hash` with `clear_shadow_api_key_hash()`), `GenerationData::metadata`, `coding_agent_index`/`coding_agent_name` on benchmarks, `ModelReasoning::persistent`, `EndpointRealtimeStats` (`realtime`) on `Endpoint` and `PublicEndpoint`, `VideoUrl::{start_offset, end_offset, fps}`, `ImageGenerationRequest::image_edit_details` (`ImageEditDetail`), `PromptTokensDetails::cache_write_tokens_details` (`CacheWriteTokensDetails`), and `VaultInternConnection::can_suggest_link`.
+- Remaining upstream diffs (provider taxonomy additions, catalog `supported_inputs` capability metadata, Batch/Responses/Messages flexible tool & compaction payloads, error-envelope additions, generator annotation cleanups, and deferred `/private-endpoints`) are already covered by existing flexible `String`/`Value`/`HashMap` surfaces and shared error handling.
 
 - Issue #318 (2026-12-15) adds ten operations. Use `poll_job(&job)` to follow the regional URL returned by `create_job`. Use `get_job(id)` only when the configured host serves that ID. Local HTTP tests cover job submission and polling, storage caps, stable Decisions, and private-beta routing with management credentials. No live calls were added.
 - Existing JSON and string fields accept Responses clock items, audio URLs, new include values, provider names and batch endpoints. Key mutation helpers still return the key or success flag and discard envelope-level `propagation_seconds`. Header annotations do not change the two title headers already sent by the SDK.

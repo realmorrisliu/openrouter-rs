@@ -50,6 +50,28 @@ pub struct ApiKeyDetails {
     pub organization_id: Option<String>,
     pub workspace_id: Option<String>,
     pub limit_reset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_policy: Option<KeyDataPolicy>,
+}
+
+/// Per-provider zero data retention requirements effective for an API key.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct KeyDataPolicyZdrRequired {
+    pub anthropic: bool,
+    pub google: bool,
+    pub openai: bool,
+    pub other: bool,
+    pub xai: bool,
+}
+
+/// Effective data policy returned by `GET /key`.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct KeyDataPolicy {
+    pub free_model_training_disabled: bool,
+    pub paid_model_training_disabled: bool,
+    pub zdr_required: KeyDataPolicyZdrRequired,
 }
 
 /// Budget contributing to the authenticated key's effective spend limit.
@@ -101,6 +123,8 @@ struct ApiKeyDetailsWire {
     workspace_id: Option<String>,
     #[serde(default)]
     limit_reset: Option<String>,
+    #[serde(default)]
+    data_policy: Option<KeyDataPolicy>,
 }
 
 impl<'de> Deserialize<'de> for ApiKeyDetails {
@@ -127,6 +151,7 @@ impl<'de> Deserialize<'de> for ApiKeyDetails {
             organization_id: wire.organization_id,
             workspace_id: wire.workspace_id,
             limit_reset: wire.limit_reset,
+            data_policy: wire.data_policy,
         })
     }
 }

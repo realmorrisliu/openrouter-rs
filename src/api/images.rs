@@ -140,6 +140,34 @@ impl ImageProviderOptions {
 }
 
 /// Request payload for `POST /images`.
+/// Encrypted image edit state passed back to continue editing a generated image.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ImageEditDetail {
+    #[serde(rename = "type")]
+    pub detail_type: String,
+    pub format: String,
+    pub data: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+}
+
+impl ImageEditDetail {
+    pub fn encrypted(format: impl Into<String>, data: impl Into<String>) -> Self {
+        Self {
+            detail_type: "image_edit.encrypted".to_string(),
+            format: format.into(),
+            data: data.into(),
+            id: None,
+        }
+    }
+
+    pub fn id(mut self, id: impl Into<String>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, Builder)]
 #[builder(build_fn(error = "OpenRouterError"))]
 #[non_exhaustive]
@@ -175,6 +203,10 @@ pub struct ImageGenerationRequest {
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub frame_duration_ms: Option<u32>,
+    /// Encrypted image edit state carried from a prior image generation response.
+    #[builder(setter(strip_option), default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_edit_details: Option<Vec<ImageEditDetail>>,
     /// Overlay image drawn onto the generation; the upstream shape is still
     /// moving, so the raw payload is kept.
     #[builder(setter(strip_option), default)]

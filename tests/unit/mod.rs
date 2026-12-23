@@ -53,6 +53,7 @@ pub mod openapi_issue_291;
 pub mod openapi_issue_306;
 pub mod openapi_issue_312;
 pub mod openapi_issue_315;
+pub mod openapi_issue_321;
 pub mod openapi_september;
 
 /// Client bound to a local test server.

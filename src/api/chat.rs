@@ -71,6 +71,12 @@ impl InputAudio {
 pub struct VideoUrl {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub processing: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_offset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_offset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fps: Option<f64>,
     /// URL of the input video.
     pub url: String,
 }
@@ -80,10 +86,29 @@ impl VideoUrl {
         self.processing = Some(processing.into());
         self
     }
+
+    pub fn start_offset(mut self, start_offset: impl Into<String>) -> Self {
+        self.start_offset = Some(start_offset.into());
+        self
+    }
+
+    pub fn end_offset(mut self, end_offset: impl Into<String>) -> Self {
+        self.end_offset = Some(end_offset.into());
+        self
+    }
+
+    pub fn fps(mut self, fps: f64) -> Self {
+        self.fps = Some(fps);
+        self
+    }
+
     pub fn new(url: impl Into<String>) -> Self {
         Self {
             url: url.into(),
             processing: None,
+            start_offset: None,
+            end_offset: None,
+            fps: None,
         }
     }
 }

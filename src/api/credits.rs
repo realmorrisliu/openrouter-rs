@@ -51,6 +51,10 @@ pub struct CoinbaseChargeData {
 pub struct CreditsData {
     pub total_credits: f64,
     pub total_usage: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grant_credits: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grant_usage: Option<f64>,
 }
 
 /// One agent credit purchase made by an organization.

@@ -208,6 +208,22 @@ pub struct PublicEndpoint {
     pub latency_last_30m: Option<PercentileStats>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub throughput_last_30m: Option<PercentileStats>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub realtime: Option<EndpointRealtimeStats>,
+    #[serde(flatten)]
+    pub extra: HashMap<String, serde_json::Value>,
+}
+
+/// Real-time endpoint latency and throughput telemetry.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[non_exhaustive]
+pub struct EndpointRealtimeStats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub latency: Option<PercentileStats>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub throughput: Option<PercentileStats>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request_count: Option<u64>,
     #[serde(flatten)]
     pub extra: HashMap<String, serde_json::Value>,
 }
@@ -568,6 +584,10 @@ pub struct BenchmarksAAItem {
     pub aa_name: String,
     pub intelligence_index: Option<f64>,
     pub coding_index: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coding_agent_index: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coding_agent_name: Option<String>,
     pub agentic_index: Option<f64>,
     pub pricing: Option<BenchmarkPricing>,
     #[serde(flatten)]
@@ -737,6 +757,10 @@ pub struct UnifiedBenchmarksAAItem {
     pub display_name: String,
     pub intelligence_index: Option<f64>,
     pub coding_index: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coding_agent_index: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coding_agent_name: Option<String>,
     pub agentic_index: Option<f64>,
     pub pricing: Option<BenchmarkPricing>,
     #[serde(flatten)]
