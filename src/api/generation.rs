@@ -35,6 +35,66 @@ pub struct GenerationFeedbackData {
     pub success: bool,
 }
 
+/// Request payload for submitting general OpenRouter product feedback (`POST /feedback`).
+#[derive(Serialize, Deserialize, Debug, Clone, derive_builder::Builder)]
+#[builder(build_fn(error = "OpenRouterError"))]
+#[non_exhaustive]
+pub struct ProductFeedbackRequest {
+    /// Feedback category (`bug`, `friction`, `feature`, `docs`, `praise`, `other`).
+    #[serde(rename = "type")]
+    #[builder(setter(into))]
+    pub feedback_type: String,
+    /// Impact level (`blocked`, `worked_around`, `friction`, `none`).
+    #[builder(setter(into))]
+    pub impact: String,
+    #[builder(setter(into))]
+    pub summary: String,
+    #[builder(setter(into))]
+    pub details: String,
+    #[builder(setter(into, strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task: Option<String>,
+    #[builder(setter(into, strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expected: Option<String>,
+    #[builder(setter(into, strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub actual: Option<String>,
+    #[builder(setter(into, strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tool: Option<String>,
+    #[builder(setter(into, strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub topic: Option<String>,
+    #[builder(setter(into, strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub other_type: Option<String>,
+    #[builder(setter(into, strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    #[builder(setter(into, strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub submission_id: Option<String>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_consented: Option<bool>,
+}
+
+impl ProductFeedbackRequest {
+    pub fn builder() -> ProductFeedbackRequestBuilder {
+        ProductFeedbackRequestBuilder::default()
+    }
+}
+
+/// Receipt returned by `POST /feedback`.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ProductFeedbackReceipt {
+    pub success: bool,
+    pub review_required: bool,
+    pub feedback_item_id: String,
+}
+
 /// One provider attempt recorded for a generation.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
@@ -110,6 +170,8 @@ pub struct GenerationData {
     pub status: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_type: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub metadata: Option<HashMap<String, String>>,
 }
 
 pub(crate) async fn submit_generation_feedback_with_client(
@@ -130,6 +192,20 @@ pub(crate) async fn submit_generation_feedback_with_client(
     .json(request);
     let payload: ApiResponse<GenerationFeedbackData> =
         transport_response::send_json(req, "generation feedback").await?;
+    Ok(payload.data)
+}
+
+pub(crate) async fn submit_product_feedback_with_client(
+    ctx: &RequestContext<'_>,
+    request: &ProductFeedbackRequest,
+) -> Result<ProductFeedbackReceipt, OpenRouterError> {
+    let url = format!("{}/feedback", ctx.base_url);
+    let mut req = transport_request::post(ctx.http_client, &url);
+    if !ctx.credential.is_empty() {
+        req = transport_request::with_bearer_auth(req, ctx.credential);
+    }
+    let payload: ApiResponse<ProductFeedbackReceipt> =
+        transport_response::send_json(req.json(request), "product feedback").await?;
     Ok(payload.data)
 }
 

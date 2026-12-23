@@ -64,18 +64,53 @@ pub(crate) async fn list_organization_members_with_client(
     transport_response::send_json(req, "organization members").await
 }
 
+/// Rules governing tags on API keys for an organization or workspace.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Builder)]
+#[builder(build_fn(error = "OpenRouterError"))]
+#[non_exhaustive]
+pub struct ApiKeyTagPolicy {
+    pub is_tags_required_on_new_keys: bool,
+    #[builder(setter(custom), default)]
+    pub required_tag_keys: Vec<String>,
+    pub is_admin_defined_keys_only: bool,
+}
+
+impl ApiKeyTagPolicy {
+    pub fn builder() -> ApiKeyTagPolicyBuilder {
+        ApiKeyTagPolicyBuilder::default()
+    }
+}
+
+impl ApiKeyTagPolicyBuilder {
+    pub fn required_tag_keys<T, S>(&mut self, keys: T) -> &mut Self
+    where
+        T: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.required_tag_keys = Some(keys.into_iter().map(Into::into).collect());
+        self
+    }
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[non_exhaustive]
 pub struct OrganizationSettings {
     pub id: String,
     pub is_filtered_model_catalog_enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_key_tag_policy: Option<ApiKeyTagPolicy>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, Builder)]
+#[derive(Serialize, Deserialize, Debug, Clone, Default, Builder)]
 #[builder(build_fn(error = "OpenRouterError"))]
 #[non_exhaustive]
 pub struct UpdateOrganizationSettingsRequest {
-    pub is_filtered_model_catalog_enabled: bool,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_filtered_model_catalog_enabled: Option<bool>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub api_key_tag_policy: Option<ApiKeyTagPolicy>,
 }
 
 impl UpdateOrganizationSettingsRequest {

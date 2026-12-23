@@ -164,6 +164,8 @@ pub struct ModelLinks {
 pub struct AABenchmarkEntry {
     pub intelligence_index: Option<f64>,
     pub coding_index: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coding_agent_index: Option<f64>,
     pub agentic_index: Option<f64>,
     #[serde(flatten)]
     pub extra: HashMap<String, Value>,
@@ -201,6 +203,8 @@ pub struct ModelReasoning {
     pub default_enabled: Option<bool>,
     pub mandatory: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub persistent: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supported_efforts: Option<Vec<Effort>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supports_max_tokens: Option<bool>,
@@ -237,6 +241,9 @@ pub struct Endpoint {
     /// Whether this STT endpoint can label transcript segments by speaker.
     #[serde(default)]
     pub supports_diarization: bool,
+    /// Real-time latency/throughput telemetry window for this endpoint.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub realtime: Option<crate::api::discovery::EndpointRealtimeStats>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]

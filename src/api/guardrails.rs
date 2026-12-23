@@ -146,6 +146,8 @@ pub struct Guardrail {
     pub content_filters: Option<Vec<ContentFilterReadEntry>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub enforce_zdr: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enforce_verified_zdr: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub enforce_zdr_anthropic: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -232,6 +234,9 @@ pub struct CreateGuardrailRequest {
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     enforce_zdr: Option<bool>,
+    #[builder(setter(strip_option), default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    enforce_verified_zdr: Option<bool>,
     #[builder(setter(strip_option), default)]
     #[serde(skip_serializing_if = "Option::is_none")]
     enforce_zdr_anthropic: Option<bool>,
@@ -325,6 +330,8 @@ pub struct UpdateGuardrailRequest {
     #[builder(setter(strip_option), default)]
     enforce_zdr: Option<bool>,
     #[builder(setter(strip_option), default)]
+    enforce_verified_zdr: Option<bool>,
+    #[builder(setter(strip_option), default)]
     enforce_zdr_anthropic: Option<bool>,
     #[builder(setter(strip_option), default)]
     enforce_zdr_openai: Option<bool>,
@@ -366,6 +373,7 @@ crate::utils::deserialize_nullable_patch!(
         enable_paid_model_training: bool,
         reset_interval: String,
         enforce_zdr: bool,
+        enforce_verified_zdr: bool,
         enforce_zdr_anthropic: bool,
         enforce_zdr_openai: bool,
         enforce_zdr_google: bool,
@@ -446,6 +454,9 @@ impl Serialize for UpdateGuardrailRequest {
         }
         if let Some(value) = &self.enforce_zdr {
             map.serialize_entry("enforce_zdr", value)?;
+        }
+        if let Some(value) = &self.enforce_verified_zdr {
+            map.serialize_entry("enforce_verified_zdr", value)?;
         }
         if let Some(value) = &self.enforce_zdr_anthropic {
             map.serialize_entry("enforce_zdr_anthropic", value)?;

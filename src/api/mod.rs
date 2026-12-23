@@ -128,6 +128,7 @@
 //! ```
 
 pub mod analytics;
+pub mod api_key_tags;
 pub mod api_keys;
 pub mod audio;
 pub mod auth;

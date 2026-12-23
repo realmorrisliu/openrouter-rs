@@ -95,6 +95,8 @@ pub struct VaultSecretCopyResponse {
 #[non_exhaustive]
 pub struct VaultInternConnection {
     pub key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub can_suggest_link: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
