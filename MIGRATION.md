@@ -2,6 +2,10 @@
 
 This document keeps historical migration guides intact because the repo still smoke-tests older domain/naming transitions.
 
+## 0.28.x to 0.29.0
+
+- `UpdateOrganizationSettingsRequest::is_filtered_model_catalog_enabled` is now `Option<bool>` so callers can update `api_key_tag_policy` without re-sending the catalog filter toggle. Builder calls (`UpdateOrganizationSettingsRequest::builder().is_filtered_model_catalog_enabled(true).build()`) continue to compile unchanged.
+
 ## 0.27.x to 0.28.0
 
 - Use `client.decisions().create_v1(&request)` for the stable Decisions API. Existing `create` calls still target `/api/alpha/decisions`.

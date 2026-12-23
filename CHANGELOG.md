@@ -7,10 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-23
+
 ### Added
 
 - Additive typed Responses API models and helpers: `ResponsesInputItem`, `ResponsesOutputItem` (with `Unknown(Value)` fallback and lossless replay via `From<ResponsesOutputItem> for ResponsesInputItem` and flattened `extra` maps), `ResponsesOutputContent`, `ResponsesFunctionTool`, `ResponsesUsage`, `ResponsesRequestBuilder::{input_items, input_item, function_tool, function_tools}`, and `ResponsesResponse::{output_items, typed_usage, output_text}`.
-
 - Organization-wide API key tag key management (`list_api_key_tags`, `create_api_key_tag`, `get_api_key_tag`, `update_api_key_tag`, `delete_api_key_tag`) on `client.management()`.
 - Workspace shadow routing rules and target discovery (`list_shadow_rules`, `create_shadow_rule`, `list_shadow_rule_targets`, `get_shadow_rule`, `update_shadow_rule`, `delete_shadow_rule`) on `client.management()`.
 - Product feedback submission (`submit_product_feedback` for `POST /feedback`, supporting both API-key and anonymous calls) on `client.management()`.
