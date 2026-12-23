@@ -11,7 +11,10 @@ use std::{
 use futures_util::StreamExt;
 use openrouter_rs::api::{
     chat::{CacheControl, DebugOptions, Plugin, TraceOptions},
-    responses::{ResponsesRequest, ResponsesResponse, ResponsesStreamEvent},
+    responses::{
+        ResponsesFunctionTool, ResponsesInputItem, ResponsesOutputContent, ResponsesOutputItem,
+        ResponsesRequest, ResponsesResponse, ResponsesStreamEvent,
+    },
 };
 use openrouter_rs::types::{OpenRouterExperimentalMetadata, ServerTool};
 use serde_json::json;
@@ -635,4 +638,234 @@ async fn test_stream_response_parses_multiline_sse_data_frames() {
     );
 
     server.join().expect("server thread should finish");
+}
+
+#[test]
+fn test_responses_typed_input_items_and_function_tools() {
+    let weather_tool = ResponsesFunctionTool::builder()
+        .name("get_weather")
+        .description("Fetch weather for a city")
+        .parameters(json!({
+            "type": "object",
+            "properties": { "city": { "type": "string" } },
+            "required": ["city"]
+        }))
+        .strict(true)
+        .option("async", json!(true))
+        .build()
+        .expect("function tool should build");
+
+    let request = ResponsesRequest::builder()
+        .model("openai/gpt-5")
+        .input_items([
+            ResponsesInputItem::developer("Be concise."),
+            ResponsesInputItem::user("What's the weather in Ahmedabad?"),
+        ])
+        .input_item(ResponsesInputItem::function_call_output(
+            "call_1",
+            r#"{"temp_c":34}"#,
+        ))
+        .function_tool(weather_tool)
+        .server_tool(ServerTool::web_search())
+        .build()
+        .expect("responses request should build");
+
+    let serialized = serde_json::to_value(&request).expect("request should serialize");
+    let input = serialized["input"].as_array().expect("input array");
+    assert_eq!(input.len(), 3);
+    assert_eq!(
+        input[0],
+        json!({"role": "developer", "content": "Be concise."})
+    );
+    assert_eq!(
+        input[1],
+        json!({"role": "user", "content": "What's the weather in Ahmedabad?"})
+    );
+    assert_eq!(
+        input[2],
+        json!({
+            "type": "function_call_output",
+            "call_id": "call_1",
+            "output": "{\"temp_c\":34}"
+        })
+    );
+
+    let tools = serialized["tools"].as_array().expect("tools array");
+    assert_eq!(tools.len(), 2);
+    assert_eq!(tools[0]["type"], "function");
+    assert_eq!(tools[0]["name"], "get_weather");
+    assert_eq!(tools[0]["strict"], true);
+    assert_eq!(tools[0]["async"], true);
+    assert_eq!(tools[1]["type"], "openrouter:web_search");
+}
+
+#[test]
+fn test_responses_typed_output_items_lossless_round_trip_and_usage() {
+    let reasoning_raw = json!({
+        "type": "reasoning",
+        "id": "rs_1",
+        "status": "completed",
+        "summary": [{"type": "summary_text", "text": "Checking weather tool."}],
+        "encrypted_content": "enc_blob_123",
+        "signature": "sig_abc_456",
+        "format": "anthropic-claude-v1",
+        "custom_upstream_flag": true
+    });
+    let function_call_raw = json!({
+        "type": "function_call",
+        "id": "fc_1",
+        "call_id": "call_weather_1",
+        "name": "get_weather",
+        "arguments": "{\"city\":\"Ahmedabad\"}",
+        "status": "completed",
+        "namespace": "weather_mcp",
+        "extra_call_meta": 42
+    });
+    let message_raw = json!({
+        "type": "message",
+        "id": "msg_1",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+            {
+                "type": "output_text",
+                "text": "It is 34C.",
+                "annotations": [{"type": "url_citation", "url": "https://example.com"}],
+                "extra_text_field": "kept"
+            },
+            {
+                "type": "future_part",
+                "payload": [1, 2, 3]
+            }
+        ],
+        "extra_msg_field": "preserved"
+    });
+    let unknown_raw = json!({
+        "type": "web_search_call",
+        "id": "ws_1",
+        "status": "completed",
+        "query": "Ahmedabad weather"
+    });
+
+    let response: ResponsesResponse = serde_json::from_value(json!({
+        "id": "resp_1",
+        "object": "response",
+        "created_at": 1766400000,
+        "model": "openai/gpt-5",
+        "status": "completed",
+        "output": [
+            reasoning_raw.clone(),
+            function_call_raw.clone(),
+            message_raw.clone(),
+            unknown_raw.clone()
+        ],
+        "usage": {
+            "input_tokens": 120,
+            "output_tokens": 45,
+            "total_tokens": 165,
+            "input_tokens_details": {
+                "cached_tokens": 80,
+                "cache_write_tokens": 10
+            },
+            "output_tokens_details": {
+                "reasoning_tokens": 20
+            },
+            "cost": 0.0012,
+            "is_byok": false
+        }
+    }))
+    .expect("response should deserialize");
+
+    let items = response.output_items();
+    assert_eq!(items.len(), 4);
+
+    match &items[0] {
+        ResponsesOutputItem::Reasoning(reasoning) => {
+            assert_eq!(reasoning.id.as_deref(), Some("rs_1"));
+            assert_eq!(reasoning.signature.as_deref(), Some("sig_abc_456"));
+            assert_eq!(reasoning.encrypted_content.as_deref(), Some("enc_blob_123"));
+            assert_eq!(reasoning.summary_texts(), vec!["Checking weather tool."]);
+            assert_eq!(
+                reasoning.extra.get("format").and_then(|v| v.as_str()),
+                Some("anthropic-claude-v1")
+            );
+        }
+        other => panic!("expected reasoning item, got {other:?}"),
+    }
+
+    match &items[1] {
+        ResponsesOutputItem::FunctionCall(call) => {
+            assert_eq!(call.call_id, "call_weather_1");
+            assert_eq!(call.name, "get_weather");
+            assert_eq!(call.arguments, "{\"city\":\"Ahmedabad\"}");
+            assert_eq!(call.namespace.as_deref(), Some("weather_mcp"));
+        }
+        other => panic!("expected function_call item, got {other:?}"),
+    }
+
+    match &items[2] {
+        ResponsesOutputItem::Message(message) => {
+            assert_eq!(message.role, "assistant");
+            assert_eq!(message.text(), "It is 34C.");
+            assert_eq!(message.content.len(), 2);
+            assert!(matches!(
+                message.content[0],
+                ResponsesOutputContent::OutputText(_)
+            ));
+            assert!(matches!(
+                message.content[1],
+                ResponsesOutputContent::Unknown(_)
+            ));
+        }
+        other => panic!("expected message item, got {other:?}"),
+    }
+
+    assert_eq!(items[3], ResponsesOutputItem::Unknown(unknown_raw.clone()));
+    assert_eq!(response.output_text(), "It is 34C.");
+
+    // Replay every output item back as input and verify byte-for-byte JSON fidelity.
+    let mut next_input: Vec<ResponsesInputItem> = items.into_iter().map(Into::into).collect();
+    next_input.push(ResponsesInputItem::function_call_output(
+        "call_weather_1",
+        "{\"temp_c\":34}",
+    ));
+
+    let next_req = ResponsesRequest::builder()
+        .model("openai/gpt-5")
+        .input_items(next_input)
+        .build()
+        .expect("follow-up request should build");
+    let next_json = serde_json::to_value(&next_req).expect("follow-up request should serialize");
+    let replayed = next_json["input"].as_array().expect("replayed input array");
+    assert_eq!(replayed[0], reasoning_raw);
+    assert_eq!(replayed[1], function_call_raw);
+    assert_eq!(replayed[2], message_raw);
+    assert_eq!(replayed[3], unknown_raw);
+    assert_eq!(replayed[4]["type"], "function_call_output");
+    assert_eq!(replayed[4]["call_id"], "call_weather_1");
+
+    // Verify typed usage parsing.
+    let usage = response
+        .typed_usage()
+        .expect("usage should parse")
+        .expect("usage should be present");
+    assert_eq!(usage.input_tokens, Some(120));
+    assert_eq!(usage.output_tokens, Some(45));
+    assert_eq!(usage.total_tokens, Some(165));
+    assert_eq!(
+        usage
+            .input_tokens_details
+            .as_ref()
+            .and_then(|d| d.cached_tokens),
+        Some(80)
+    );
+    assert_eq!(
+        usage
+            .output_tokens_details
+            .as_ref()
+            .and_then(|d| d.reasoning_tokens),
+        Some(20)
+    );
+    assert_eq!(usage.cost, Some(0.0012));
+    assert_eq!(usage.is_byok, Some(false));
 }
