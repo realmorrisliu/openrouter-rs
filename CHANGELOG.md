@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Runnable `examples/create_response_with_tools.rs` showing a tool-calling turn with the typed Responses API items.
+
 ## [0.29.0] - 2026-12-23
 
 ### Added

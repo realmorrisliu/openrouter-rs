@@ -291,6 +291,7 @@ The repo includes runnable examples for the highest-value workflows:
 | [`examples/basic_tool_calling.rs`](examples/basic_tool_calling.rs) | Manual tool-calling loop |
 | [`examples/typed_tool_calling.rs`](examples/typed_tool_calling.rs) | Typed tools with generated schema |
 | [`examples/create_response.rs`](examples/create_response.rs) | `responses()` create |
+| [`examples/create_response_with_tools.rs`](examples/create_response_with_tools.rs) | Typed `responses()` agent turn: function calls and replayed output items |
 | [`examples/create_message.rs`](examples/create_message.rs) | `messages()` create |
 | [`examples/create_rerank.rs`](examples/create_rerank.rs) | `rerank().create(...)` |
 | [`examples/create_speech.rs`](examples/create_speech.rs) | `audio().speech().create(...)` |
