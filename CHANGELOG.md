@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Typed Responses API stream events: `ResponsesStreamEvent::into_typed()` returns a `ResponsesTypedStreamEvent` covering text, refusal, reasoning and function-argument deltas, output items, and the terminal and error events. Other events and unexpected shapes stay available unchanged as `Unknown(ResponsesStreamEvent)`. The raw `stream()` output is unchanged.
+- `ResponsesResponse::{typed_error, incomplete_reason}` and `ResponsesError`, which carries OpenRouter's `error_type`.
 - Runnable `examples/create_response_with_tools.rs` showing a tool-calling turn with the typed Responses API items.
 
 ## [0.29.0] - 2026-12-23

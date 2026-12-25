@@ -13,7 +13,8 @@ use openrouter_rs::api::{
     chat::{CacheControl, DebugOptions, Plugin, TraceOptions},
     responses::{
         ResponsesFunctionTool, ResponsesInputItem, ResponsesOutputContent, ResponsesOutputItem,
-        ResponsesRequest, ResponsesResponse, ResponsesStreamEvent,
+        ResponsesRequest, ResponsesResponse, ResponsesStreamEvent, ResponsesStreamItem,
+        ResponsesTypedStreamEvent,
     },
 };
 use openrouter_rs::types::{OpenRouterExperimentalMetadata, ServerTool};
@@ -868,4 +869,344 @@ fn test_responses_typed_output_items_lossless_round_trip_and_usage() {
     );
     assert_eq!(usage.cost, Some(0.0012));
     assert_eq!(usage.is_byok, Some(false));
+}
+
+fn stream_event(raw: serde_json::Value) -> ResponsesStreamEvent {
+    serde_json::from_value(raw).expect("stream event should deserialize")
+}
+
+#[test]
+fn test_responses_typed_stream_deltas() {
+    use ResponsesTypedStreamEvent as Typed;
+
+    for event_type in [
+        "response.output_text.delta",
+        "response.refusal.delta",
+        "response.reasoning_text.delta",
+        "response.reasoning_summary_text.delta",
+        "response.function_call_arguments.delta",
+    ] {
+        let typed = stream_event(json!({
+            "type": event_type,
+            "sequence_number": 4,
+            "item_id": "item_1",
+            "output_index": 1,
+            "content_index": 0,
+            "summary_index": 2,
+            "delta": "Hel",
+            "obfuscation": "kept"
+        }))
+        .into_typed();
+
+        let delta = match (event_type, typed) {
+            ("response.output_text.delta", Typed::OutputTextDelta(delta))
+            | ("response.refusal.delta", Typed::RefusalDelta(delta))
+            | ("response.reasoning_text.delta", Typed::ReasoningTextDelta(delta))
+            | ("response.reasoning_summary_text.delta", Typed::ReasoningSummaryTextDelta(delta))
+            | (
+                "response.function_call_arguments.delta",
+                Typed::FunctionCallArgumentsDelta(delta),
+            ) => delta,
+            (_, other) => panic!("unexpected variant for {event_type}: {other:?}"),
+        };
+        assert_eq!(delta.delta, "Hel");
+        assert_eq!(delta.item_id.as_deref(), Some("item_1"));
+        assert_eq!(delta.output_index, Some(1));
+        assert_eq!(delta.content_index, Some(0));
+        assert_eq!(delta.summary_index, Some(2));
+        assert_eq!(delta.sequence_number, Some(4));
+        assert_eq!(delta.extra.len(), 1);
+        assert_eq!(delta.extra["obfuscation"], "kept");
+    }
+
+    // Only the field that gives an event its meaning is required.
+    let typed = stream_event(json!({"type": "response.output_text.delta", "delta": "Hi"}));
+    assert!(matches!(
+        typed.into_typed(),
+        Typed::OutputTextDelta(delta) if delta.delta == "Hi"
+    ));
+}
+
+#[test]
+fn test_responses_typed_stream_unknown_fallback_keeps_raw_event() {
+    for raw in [
+        // Unmodeled and future event types.
+        json!({"type": "response.created", "sequence_number": 0, "response": {"id": "resp_1"}}),
+        json!({"type": "response.future.delta", "sequence_number": 1, "payload": [1, {"a": null}]}),
+        // Known event types with unexpected shapes.
+        json!({"type": "response.output_text.delta", "sequence_number": 2, "delta": {"text": "Hi"}}),
+        json!({"type": "response.output_text.delta", "delta": "Hi", "output_index": "first"}),
+        json!({"type": "response.output_item.done", "output_index": 0}),
+        json!({"type": "response.completed", "response": "done"}),
+        json!({"type": "error", "message": ["not", "text"]}),
+    ] {
+        match stream_event(raw.clone()).into_typed() {
+            ResponsesTypedStreamEvent::Unknown(event) => {
+                assert_eq!(serde_json::to_value(event).unwrap(), raw);
+            }
+            other => panic!("expected unknown event for {raw}, got {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn test_responses_typed_stream_terminal_events() {
+    use ResponsesTypedStreamEvent as Typed;
+
+    let completed = stream_event(json!({
+        "type": "response.completed",
+        "sequence_number": 9,
+        "response": {
+            "id": "resp_1",
+            "status": "completed",
+            "error": null,
+            "incomplete_details": null,
+            "output": [{
+                "type": "message",
+                "role": "assistant",
+                "content": [{"type": "output_text", "text": "Hi"}]
+            }],
+            "usage": {"input_tokens": 3, "output_tokens": 1, "total_tokens": 4}
+        }
+    }));
+    match completed.into_typed() {
+        Typed::Completed(event) => {
+            assert_eq!(event.sequence_number, Some(9));
+            assert_eq!(event.response.output_text(), "Hi");
+            assert_eq!(
+                event.response.typed_usage().unwrap().unwrap().total_tokens,
+                Some(4)
+            );
+            assert_eq!(event.response.typed_error(), None);
+            assert_eq!(event.response.incomplete_reason(), None);
+        }
+        other => panic!("expected completed event, got {other:?}"),
+    }
+
+    let incomplete = stream_event(json!({
+        "type": "response.incomplete",
+        "response": {
+            "status": "incomplete",
+            "incomplete_details": {"reason": "max_output_tokens"}
+        }
+    }));
+    match incomplete.into_typed() {
+        Typed::Incomplete(event) => {
+            assert_eq!(
+                event.response.incomplete_reason(),
+                Some("max_output_tokens")
+            );
+        }
+        other => panic!("expected incomplete event, got {other:?}"),
+    }
+
+    let failed = stream_event(json!({
+        "type": "response.failed",
+        "response": {
+            "status": "failed",
+            "output": [],
+            "error": {"code": "server_error", "message": "Provider disconnected"},
+            "error_type": "provider_unavailable"
+        }
+    }));
+    match failed.into_typed() {
+        Typed::Failed(event) => {
+            let error = event
+                .response
+                .typed_error()
+                .expect("error should be present");
+            assert_eq!(error.error_type.as_deref(), Some("provider_unavailable"));
+            assert_eq!(
+                error.to_string(),
+                "Provider disconnected [code=server_error] [error_type=provider_unavailable]"
+            );
+        }
+        other => panic!("expected failed event, got {other:?}"),
+    }
+
+    let error = stream_event(json!({
+        "type": "error",
+        "sequence_number": 2,
+        "code": 429,
+        "message": "Slow down",
+        "param": null
+    }));
+    match error.into_typed() {
+        Typed::Error(error) => {
+            assert_eq!(
+                error.code.as_ref().and_then(|code| code.as_i64()),
+                Some(429)
+            );
+            assert_eq!(error.message.as_deref(), Some("Slow down"));
+            assert_eq!(error.extra["sequence_number"], 2);
+            assert!(error.extra["param"].is_null());
+        }
+        other => panic!("expected error event, got {other:?}"),
+    }
+}
+
+#[test]
+fn test_responses_typed_error_keeps_unexpected_shape() {
+    let response: ResponsesResponse =
+        serde_json::from_value(json!({"status": "failed", "error": "overloaded"}))
+            .expect("response should deserialize");
+
+    let error = response.typed_error().expect("error should be present");
+    assert_eq!(error.message, None);
+    assert_eq!(error.extra["error"], "overloaded");
+}
+
+#[tokio::test]
+async fn test_responses_typed_stream_items_replay_as_input() {
+    let items = [
+        json!({
+            "type": "reasoning",
+            "id": "rs_1",
+            "status": "completed",
+            "summary": [{"type": "summary_text", "text": "Check the weather."}],
+            "encrypted_content": "enc_blob_123",
+            "signature": "sig_abc_456",
+            "format": "anthropic-claude-v1"
+        }),
+        json!({
+            "type": "function_call",
+            "id": "fc_1",
+            "call_id": "call_1",
+            "name": "get_weather",
+            "arguments": "{\"city\":\"Pune\"}",
+            "status": "completed",
+            "upstream_field": 42
+        }),
+        json!({
+            "type": "openrouter:datetime",
+            "id": "dt_1",
+            "status": "completed",
+            "timezone": "UTC"
+        }),
+    ];
+    let mut events = vec![
+        json!({"type": "response.created", "response": {"id": "resp_1", "status": "in_progress"}}),
+        json!({
+            "type": "response.output_item.added",
+            "output_index": 1,
+            "item": {
+                "type": "function_call",
+                "call_id": "call_1",
+                "name": "get_weather",
+                "arguments": ""
+            }
+        }),
+        json!({
+            "type": "response.function_call_arguments.delta",
+            "output_index": 1,
+            "delta": "{\"city\":\"Pune\"}"
+        }),
+    ];
+    events.extend(items.iter().enumerate().map(|(index, item)| {
+        json!({"type": "response.output_item.done", "output_index": index, "item": item})
+    }));
+    events.push(json!({
+        "type": "response.completed",
+        "response": {"id": "resp_1", "status": "completed", "output": items}
+    }));
+    let body: String = events
+        .iter()
+        .map(|event| format!("data: {event}\r\n\r\n"))
+        .chain(["data: [DONE]\r\n\r\n".to_string()])
+        .collect();
+    let (base_url, _rx, server) = spawn_server(&body, "text/event-stream");
+
+    let mut stream = test_client(&base_url, "api-key")
+        .responses()
+        .stream(&ResponsesRequest::new("openai/gpt-5", json!("Weather?")))
+        .await
+        .expect("stream response should succeed");
+    let mut done: Vec<ResponsesStreamItem> = Vec::new();
+    let mut final_output = None;
+    while let Some(event) = stream.next().await {
+        match event.expect("stream event should parse").into_typed() {
+            ResponsesTypedStreamEvent::OutputItemDone(event) => done.push(event),
+            ResponsesTypedStreamEvent::Completed(event) => {
+                final_output = Some(event.response.output_items());
+            }
+            _ => {}
+        }
+    }
+    server.join().expect("server thread should finish");
+
+    assert_eq!(
+        done.iter()
+            .map(|event| event.output_index)
+            .collect::<Vec<_>>(),
+        [Some(0), Some(1), Some(2)]
+    );
+    assert!(matches!(
+        &done[1].item,
+        ResponsesOutputItem::FunctionCall(call)
+            if call.call_id == "call_1" && call.arguments == "{\"city\":\"Pune\"}"
+    ));
+    let streamed: Vec<ResponsesOutputItem> = done.into_iter().map(|event| event.item).collect();
+    assert_eq!(final_output.as_ref(), Some(&streamed));
+
+    let next_request = ResponsesRequest::builder()
+        .model("openai/gpt-5")
+        .input_items(streamed.into_iter().map(ResponsesInputItem::from))
+        .input_item(ResponsesInputItem::function_call_output("call_1", "24C"))
+        .build()
+        .expect("follow-up request should build");
+    let input = serde_json::to_value(&next_request).expect("request should serialize");
+    let input = input["input"].as_array().expect("input array");
+    assert_eq!(input[..3], items);
+    assert_eq!(input[3]["type"], "function_call_output");
+}
+
+#[test]
+fn test_responses_typed_stream_events_serialize_losslessly() {
+    let item = json!({"type": "reasoning", "signature": "sig_1", "encrypted_content": "enc_1"});
+    let response = json!({
+        "id": "resp_1",
+        "object": "response",
+        "created_at": 1,
+        "model": "openai/gpt-5",
+        "status": "completed",
+        "output": [item],
+        "error": null
+    });
+    let delta = json!({"delta": "Hi", "item_id": "item_1", "output_index": 0});
+
+    for (event_type, payload) in [
+        (
+            "response.output_item.added",
+            json!({"item": item, "output_index": 0}),
+        ),
+        (
+            "response.output_item.done",
+            json!({"item": item, "output_index": 0}),
+        ),
+        ("response.output_text.delta", delta.clone()),
+        ("response.refusal.delta", delta.clone()),
+        ("response.reasoning_text.delta", delta.clone()),
+        ("response.reasoning_summary_text.delta", delta.clone()),
+        ("response.function_call_arguments.delta", delta),
+        ("response.completed", json!({"response": response})),
+        ("response.incomplete", json!({"response": response})),
+        ("response.failed", json!({"response": response})),
+        (
+            "error",
+            json!({"code": "server_error", "message": "boom", "param": null}),
+        ),
+        ("response.future", json!({"payload": 1})),
+    ] {
+        let mut raw = payload;
+        raw["type"] = json!(event_type);
+        raw["sequence_number"] = json!(7);
+        raw["unmodeled"] = json!({"kept": true});
+
+        let typed = stream_event(raw.clone()).into_typed();
+        assert_eq!(
+            matches!(typed, ResponsesTypedStreamEvent::Unknown(_)),
+            event_type == "response.future"
+        );
+        assert_eq!(serde_json::to_value(typed).unwrap(), raw);
+    }
 }
