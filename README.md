@@ -25,7 +25,7 @@ Type-safe, async Rust SDK for the OpenRouter API.
 
 ```toml
 [dependencies]
-openrouter-rs = "0.29.0"
+openrouter-rs = "0.30.0"
 tokio = { version = "1", features = ["full"] }
 ```
 
@@ -118,7 +118,7 @@ Legacy text completions are opt-in:
 
 ```toml
 [dependencies]
-openrouter-rs = { version = "0.29.0", features = ["legacy-completions"] }
+openrouter-rs = { version = "0.30.0", features = ["legacy-completions"] }
 ```
 
 ### HTTP backends and WASI
@@ -134,7 +134,7 @@ For a WASI component, disable the default reqwest backend and enable `wasip3`:
 
 ```toml
 [dependencies]
-openrouter-rs = { version = "0.29.0", default-features = false, features = ["wasip3"] }
+openrouter-rs = { version = "0.30.0", default-features = false, features = ["wasip3"] }
 ```
 
 The client API is the same on both backends, including streaming. When both features are on a WASI target, the default client uses `wasi:http`. The embedding host controls TLS, networking, redirects and timeouts; configure those policies in the host rather than assuming reqwest settings apply.
@@ -504,9 +504,12 @@ Start with [`docs/README.md`](docs/README.md) for grouped navigation across root
 
 ### Unreleased
 
-- Typed Responses API stream events through `ResponsesStreamEvent::into_typed()`, with an `Unknown` fallback that keeps the raw event, plus `ResponsesResponse::{typed_error, incomplete_reason}`.
+### Version 0.30.0 *(Latest)*
 
-### Version 0.29.0 *(Latest)*
+- Typed Responses API stream events through `ResponsesStreamEvent::into_typed()`, with an `Unknown` fallback that keeps the raw event, plus `ResponsesResponse::{typed_error, incomplete_reason}` and `ResponsesError`.
+- Runnable typed Responses API tool-calling examples for both non-streaming (`examples/create_response_with_tools.rs`) and streaming (`examples/stream_response_with_tools.rs`) agent loops.
+
+### Version 0.29.0
 
 - Additive typed Responses API items (`ResponsesInputItem`, `ResponsesOutputItem` with `Unknown(Value)` fallback and lossless replay via `From<ResponsesOutputItem> for ResponsesInputItem`, `ResponsesFunctionTool`, and `ResponsesUsage`) alongside existing raw `Value` fields.
 - Management-key CRUD for organization-wide API key tag key definitions (`/api-key-tags*`) and workspace shadow routing rules and target discovery (`/routing/shadow-rules*`).
