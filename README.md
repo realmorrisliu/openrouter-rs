@@ -262,6 +262,27 @@ let request = ChatCompletionRequest::builder()
     .build()?;
 ```
 
+### Typed Responses Streaming
+
+`client.responses().stream(...)` yields raw events. Call `into_typed()` on one to match on typed deltas, output items, and terminal events:
+
+```rust
+use futures_util::StreamExt;
+use openrouter_rs::api::responses::ResponsesTypedStreamEvent;
+
+let mut stream = client.responses().stream(&request).await?;
+while let Some(event) = stream.next().await {
+    match event?.into_typed() {
+        ResponsesTypedStreamEvent::OutputTextDelta(text) => print!("{}", text.delta),
+        ResponsesTypedStreamEvent::OutputItemDone(done) => history.push(done.item.into()),
+        ResponsesTypedStreamEvent::Unknown(raw) => eprintln!("unhandled: {}", raw.event_type),
+        _ => {}
+    }
+}
+```
+
+See [`examples/stream_response_with_tools.rs`](examples/stream_response_with_tools.rs) for a complete agent turn with error handling.
+
 ## Examples
 
 The repo includes runnable examples for the highest-value workflows:
@@ -282,6 +303,7 @@ The repo includes runnable examples for the highest-value workflows:
 | [`examples/stream_chat_completion.rs`](examples/stream_chat_completion.rs) | Stream chat deltas into a Tokio task/stdout |
 | [`examples/stream_chat_with_tools.rs`](examples/stream_chat_with_tools.rs) | Tool-aware streaming aggregation plus a second round after execution |
 | [`examples/stream_response.rs`](examples/stream_response.rs) | `responses()` streaming |
+| [`examples/stream_response_with_tools.rs`](examples/stream_response_with_tools.rs) | Typed `responses()` agent turn: live text, function calls, and replayed output items |
 | [`examples/stream_messages.rs`](examples/stream_messages.rs) | `messages()` streaming |
 
 ### API Surface Demos
@@ -480,6 +502,8 @@ Start with [`docs/README.md`](docs/README.md) for grouped navigation across root
 ## 📈 Release History
 
 ### Unreleased
+
+- Typed Responses API stream events through `ResponsesStreamEvent::into_typed()`, with an `Unknown` fallback that keeps the raw event, plus `ResponsesResponse::{typed_error, incomplete_reason}`.
 
 ### Version 0.29.0 *(Latest)*
 

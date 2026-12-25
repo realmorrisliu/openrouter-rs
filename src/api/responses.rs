@@ -2,8 +2,8 @@ use std::collections::HashMap;
 
 use derive_builder::Builder;
 use futures_util::{StreamExt, stream::BoxStream};
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use serde_json::{Value, json};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de::DeserializeOwned};
+use serde_json::{Map, Value, json};
 
 use crate::transport::RequestContext;
 use crate::{
@@ -13,7 +13,7 @@ use crate::{
     transport::{
         request as transport_request, response as transport_response, sse::response_lines,
     },
-    types::{OpenRouterExperimentalMetadata, ProviderPreferences},
+    types::{OpenRouterExperimentalMetadata, ProviderPreferences, completion::ErrorCode},
     utils::parse_sse_frames,
 };
 
@@ -445,7 +445,66 @@ impl ResponsesResponse {
         }
         combined
     }
+
+    /// Error reported on a response whose `status` is `failed`, if present.
+    ///
+    /// Includes OpenRouter's top-level `error_type`, which is more precise than
+    /// the native error code.
+    pub fn typed_error(&self) -> Option<ResponsesError> {
+        let error = self.extra.get("error").filter(|error| !error.is_null())?;
+        let mut typed = serde_json::from_value(error.clone()).unwrap_or_else(|_| ResponsesError {
+            extra: HashMap::from([("error".to_string(), error.clone())]),
+            ..ResponsesError::default()
+        });
+        if typed.error_type.is_none() {
+            typed.error_type = self
+                .extra
+                .get("error_type")
+                .and_then(Value::as_str)
+                .map(ToOwned::to_owned);
+        }
+        Some(typed)
+    }
+
+    /// Why a response with `status` `incomplete` stopped early, such as
+    /// `max_output_tokens` or `content_filter`.
+    pub fn incomplete_reason(&self) -> Option<&str> {
+        self.extra
+            .get("incomplete_details")?
+            .get("reason")?
+            .as_str()
+    }
 }
+
+/// Error reported by a failed response or a streamed `error` event.
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
+#[non_exhaustive]
+pub struct ResponsesError {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<ErrorCode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+    /// Canonical OpenRouter error category, such as `provider_overloaded`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error_type: Option<String>,
+    #[serde(default, flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+impl std::fmt::Display for ResponsesError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.message.as_deref().unwrap_or("no error message"))?;
+        if let Some(code) = &self.code {
+            write!(f, " [code={code}]")?;
+        }
+        if let Some(error_type) = &self.error_type {
+            write!(f, " [error_type={error_type}]")?;
+        }
+        Ok(())
+    }
+}
+
+impl std::error::Error for ResponsesError {}
 
 #[derive(Serialize)]
 struct TaggedItem<'a, T> {
@@ -989,6 +1048,226 @@ pub struct ResponsesStreamEvent {
     pub sequence_number: Option<u64>,
     #[serde(flatten)]
     pub data: HashMap<String, Value>,
+}
+
+impl ResponsesStreamEvent {
+    /// Convert this raw event into a typed [`ResponsesTypedStreamEvent`].
+    ///
+    /// Never fails: unmodeled event types and unexpected field shapes are
+    /// returned unchanged as [`ResponsesTypedStreamEvent::Unknown`].
+    pub fn into_typed(self) -> ResponsesTypedStreamEvent {
+        use ResponsesTypedStreamEvent as Typed;
+
+        let typed = match self.event_type.as_str() {
+            "response.output_item.added" => self.decode().map(Typed::OutputItemAdded),
+            "response.output_item.done" => self.decode().map(Typed::OutputItemDone),
+            "response.output_text.delta" => self.decode().map(Typed::OutputTextDelta),
+            "response.refusal.delta" => self.decode().map(Typed::RefusalDelta),
+            "response.reasoning_text.delta" => self.decode().map(Typed::ReasoningTextDelta),
+            "response.reasoning_summary_text.delta" => {
+                self.decode().map(Typed::ReasoningSummaryTextDelta)
+            }
+            "response.function_call_arguments.delta" => {
+                self.decode().map(Typed::FunctionCallArgumentsDelta)
+            }
+            "response.completed" => self.decode().map(Typed::Completed),
+            "response.incomplete" => self.decode().map(Typed::Incomplete),
+            "response.failed" => self.decode().map(Typed::Failed),
+            "error" => self.decode().map(Typed::Error),
+            _ => None,
+        };
+        typed.unwrap_or(Typed::Unknown(self))
+    }
+
+    fn decode<T: DeserializeOwned>(&self) -> Option<T> {
+        let mut fields: Map<String, Value> = self
+            .data
+            .iter()
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
+        if let Some(sequence_number) = self.sequence_number {
+            fields.insert("sequence_number".to_string(), sequence_number.into());
+        }
+        serde_json::from_value(Value::Object(fields)).ok()
+    }
+}
+
+/// Typed view of a [`ResponsesStreamEvent`], covering the events an agent loop
+/// needs: incremental output, finished output items, and how the stream ended.
+///
+/// Every other event is available as [`Unknown`](Self::Unknown). A later release
+/// may move an event from `Unknown` to its own variant.
+///
+/// ```rust,no_run
+/// use futures_util::StreamExt;
+/// use openrouter_rs::api::responses::{
+///     ResponsesInputItem, ResponsesRequest, ResponsesTypedStreamEvent,
+/// };
+///
+/// # async fn example(client: openrouter_rs::OpenRouterClient, request: ResponsesRequest) -> Result<(), Box<dyn std::error::Error>> {
+/// let mut history: Vec<ResponsesInputItem> = Vec::new();
+/// let mut stream = client.responses().stream(&request).await?;
+///
+/// while let Some(event) = stream.next().await {
+///     match event?.into_typed() {
+///         ResponsesTypedStreamEvent::OutputTextDelta(text) => print!("{}", text.delta),
+///         ResponsesTypedStreamEvent::OutputItemDone(done) => history.push(done.item.into()),
+///         ResponsesTypedStreamEvent::Failed(failed) => {
+///             eprintln!("failed: {:?}", failed.response.typed_error());
+///         }
+///         _ => {}
+///     }
+/// }
+/// # Ok(())
+/// # }
+/// ```
+#[derive(Debug, Clone)]
+#[non_exhaustive]
+pub enum ResponsesTypedStreamEvent {
+    /// `response.output_item.added`: an output item started. Its content is
+    /// still partial.
+    OutputItemAdded(ResponsesStreamItem),
+    /// `response.output_item.done`: an output item finished. This is the version
+    /// to execute or replay as input.
+    OutputItemDone(ResponsesStreamItem),
+    /// `response.output_text.delta`
+    OutputTextDelta(ResponsesStreamDelta),
+    /// `response.refusal.delta`
+    RefusalDelta(ResponsesStreamDelta),
+    /// `response.reasoning_text.delta`
+    ReasoningTextDelta(ResponsesStreamDelta),
+    /// `response.reasoning_summary_text.delta`
+    ReasoningSummaryTextDelta(ResponsesStreamDelta),
+    /// `response.function_call_arguments.delta`: a fragment of the JSON
+    /// arguments. The finished call arrives in [`OutputItemDone`](Self::OutputItemDone).
+    FunctionCallArgumentsDelta(ResponsesStreamDelta),
+    /// `response.completed`: terminal event of a successful stream.
+    Completed(ResponsesStreamResponse),
+    /// `response.incomplete`: terminal event of a stream that stopped early. See
+    /// [`ResponsesResponse::incomplete_reason`].
+    Incomplete(ResponsesStreamResponse),
+    /// `response.failed`: terminal event of a failed stream. See
+    /// [`ResponsesResponse::typed_error`].
+    Failed(ResponsesStreamResponse),
+    /// `error`: failure reported directly on the event.
+    Error(ResponsesError),
+    /// Any other event, or a known event with an unexpected shape.
+    Unknown(ResponsesStreamEvent),
+}
+
+impl Serialize for ResponsesTypedStreamEvent {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        match self {
+            Self::OutputItemAdded(event) => TaggedItem {
+                item_type: "response.output_item.added",
+                inner: event,
+            }
+            .serialize(serializer),
+            Self::OutputItemDone(event) => TaggedItem {
+                item_type: "response.output_item.done",
+                inner: event,
+            }
+            .serialize(serializer),
+            Self::OutputTextDelta(event) => TaggedItem {
+                item_type: "response.output_text.delta",
+                inner: event,
+            }
+            .serialize(serializer),
+            Self::RefusalDelta(event) => TaggedItem {
+                item_type: "response.refusal.delta",
+                inner: event,
+            }
+            .serialize(serializer),
+            Self::ReasoningTextDelta(event) => TaggedItem {
+                item_type: "response.reasoning_text.delta",
+                inner: event,
+            }
+            .serialize(serializer),
+            Self::ReasoningSummaryTextDelta(event) => TaggedItem {
+                item_type: "response.reasoning_summary_text.delta",
+                inner: event,
+            }
+            .serialize(serializer),
+            Self::FunctionCallArgumentsDelta(event) => TaggedItem {
+                item_type: "response.function_call_arguments.delta",
+                inner: event,
+            }
+            .serialize(serializer),
+            Self::Completed(event) => TaggedItem {
+                item_type: "response.completed",
+                inner: event,
+            }
+            .serialize(serializer),
+            Self::Incomplete(event) => TaggedItem {
+                item_type: "response.incomplete",
+                inner: event,
+            }
+            .serialize(serializer),
+            Self::Failed(event) => TaggedItem {
+                item_type: "response.failed",
+                inner: event,
+            }
+            .serialize(serializer),
+            Self::Error(event) => TaggedItem {
+                item_type: "error",
+                inner: event,
+            }
+            .serialize(serializer),
+            Self::Unknown(event) => event.serialize(serializer),
+        }
+    }
+}
+
+/// Incremental text carried by the delta events of [`ResponsesTypedStreamEvent`].
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ResponsesStreamDelta {
+    pub delta: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item_id: Option<String>,
+    /// Position of the item in the response output.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_index: Option<u64>,
+    /// Position of the content part in the item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_index: Option<u64>,
+    /// Position of the summary part in a reasoning item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary_index: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sequence_number: Option<u64>,
+    #[serde(default, flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// Output item carried by [`ResponsesTypedStreamEvent::OutputItemAdded`] and
+/// [`ResponsesTypedStreamEvent::OutputItemDone`].
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ResponsesStreamItem {
+    pub item: ResponsesOutputItem,
+    /// Position of the item in the response output.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_index: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sequence_number: Option<u64>,
+    #[serde(default, flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+/// Response snapshot carried by the terminal events of
+/// [`ResponsesTypedStreamEvent`].
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[non_exhaustive]
+pub struct ResponsesStreamResponse {
+    pub response: ResponsesResponse,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sequence_number: Option<u64>,
+    #[serde(default, flatten)]
+    pub extra: HashMap<String, Value>,
 }
 
 pub(crate) async fn create_response_with_client(
