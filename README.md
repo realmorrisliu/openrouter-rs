@@ -25,7 +25,7 @@ Type-safe, async Rust SDK for the OpenRouter API.
 
 ```toml
 [dependencies]
-openrouter-rs = "0.30.0"
+openrouter-rs = "0.31.0"
 tokio = { version = "1", features = ["full"] }
 ```
 
@@ -118,7 +118,7 @@ Legacy text completions are opt-in:
 
 ```toml
 [dependencies]
-openrouter-rs = { version = "0.30.0", features = ["legacy-completions"] }
+openrouter-rs = { version = "0.31.0", features = ["legacy-completions"] }
 ```
 
 ### HTTP backends and WASI
@@ -134,7 +134,7 @@ For a WASI component, disable the default reqwest backend and enable `wasip3`:
 
 ```toml
 [dependencies]
-openrouter-rs = { version = "0.30.0", default-features = false, features = ["wasip3"] }
+openrouter-rs = { version = "0.31.0", default-features = false, features = ["wasip3"] }
 ```
 
 The client API is the same on both backends, including streaming. When both features are on a WASI target, the default client uses `wasi:http`. The embedding host controls TLS, networking, redirects and timeouts; configure those policies in the host rather than assuming reqwest settings apply.
@@ -504,7 +504,11 @@ Start with [`docs/README.md`](docs/README.md) for grouped navigation across root
 
 ### Unreleased
 
-### Version 0.30.0 *(Latest)*
+### Version 0.31.0 *(Latest)*
+
+- OpenRouter OpenAPI schema alignment (#331): `ServerToolUseDetails::web_fetch_requests` and `ImageGenerationUsage::server_tool_use` for provider-native web fetch tool counts, `PricingOverride::min_unit_index`, `Endpoint` and `PublicEndpoint::allowed_passthrough_parameters`, and `ImageCapabilityDescriptor::{min_edge, max_edge, max_pixels}`.
+
+### Version 0.30.0
 
 - Typed Responses API stream events through `ResponsesStreamEvent::into_typed()`, with an `Unknown` fallback that keeps the raw event, plus `ResponsesResponse::{typed_error, incomplete_reason}` and `ResponsesError`.
 - Runnable typed Responses API tool-calling examples for both non-streaming (`examples/create_response_with_tools.rs`) and streaming (`examples/stream_response_with_tools.rs`) agent loops.
