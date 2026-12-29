@@ -105,7 +105,7 @@ Management-governed endpoints require `OPENROUTER_MANAGEMENT_KEY`; chat and cred
 - Tokio-native `reqwest + rustls` transport by default, or the host's `wasi:http` on `wasm32-wasip2` with the `wasip3` feature
 - Streaming support for chat, responses, messages, and image generation, including a unified stream abstraction
 - Typed tools, manual JSON-schema tools, OpenRouter server tools, and multimodal chat content
-- Typed chat usage metadata for token counts, OpenRouter cost, provider cost breakdowns, and BYOK status
+- Typed chat and image usage metadata for token counts, server tool usage (`web_search_requests`, `web_fetch_requests`), OpenRouter cost, provider cost breakdowns, and BYOK status
 - Opt-in OpenRouter response metadata for chat, Responses API, and Anthropic-compatible Messages requests
 - Discovery, rankings and benchmark datasets, task classifications, rerank, audio speech/transcription, image generation, video generation, provider-backed files, embeddings, API-key management, preset creation/readback/versioning, analytics, BYOK provider credentials, observability destinations, workspace management, SCIM group mappings, organization members/settings, external-user registrations, guardrails and guardrail policies, the server tool catalog, activity, credits and agent credit purchases, and generation metadata/content coverage
 - A companion CLI for profile resolution, discovery, management, and billing/usage workflows

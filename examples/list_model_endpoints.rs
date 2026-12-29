@@ -9,7 +9,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .models()
         .list_endpoints("deepseek", "deepseek-chat:free")
         .await?;
-    println!("{endpoints:?}");
+    for endpoint in &endpoints.endpoints {
+        println!(
+            "{} (passthrough={:?}, pricing_overrides={:?})",
+            endpoint.provider_name,
+            endpoint.allowed_passthrough_parameters,
+            endpoint.pricing.overrides.as_ref().map(|overrides| {
+                overrides
+                    .iter()
+                    .map(|o| o.min_unit_index)
+                    .collect::<Vec<_>>()
+            }),
+        );
+    }
 
     Ok(())
 }
