@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- OpenRouter OpenAPI schema alignment (#331):
+  - `ServerToolUseDetails::web_fetch_requests` and `ImageGenerationUsage::server_tool_use` for provider-native web fetch tool counts.
+  - `PricingOverride::min_unit_index` for unit-indexed pricing override thresholds.
+  - `Endpoint::allowed_passthrough_parameters` and `PublicEndpoint::allowed_passthrough_parameters` for STT `provider.options` passthrough discovery.
+  - `ImageCapabilityDescriptor::{min_edge, max_edge, max_pixels}` for reference image dimension limits.
+
 ## [0.30.0] - 2026-12-25
 
 ### Added

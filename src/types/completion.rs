@@ -86,6 +86,9 @@ pub struct ServerToolUseDetails {
     /// Number of OpenRouter server-orchestrated tool calls requested by the model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_calls_requested: Option<u32>,
+    /// Number of web fetches performed by provider-native web fetch tools.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub web_fetch_requests: Option<u32>,
     /// Number of web searches performed by server-side tools.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub web_search_requests: Option<u32>,

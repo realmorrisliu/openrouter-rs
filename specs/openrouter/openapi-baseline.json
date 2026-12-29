@@ -8763,6 +8763,13 @@
                       "null"
                     ]
                   },
+                  "web_fetch_requests": {
+                    "description": "Number of web fetches the provider ran with its native web fetch tool. Absent when no provider-native fetch count was reported; a fetch OpenRouter ran is counted in tool_calls_executed.",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
                   "web_search_requests": {
                     "description": "Number of billed web searches run by server-side tools. A server-orchestrated search call that did not run (for example, refused by max_uses or the key spend limit) or that failed is not counted, so this can be lower than tool_calls_requested. For server-orchestrated tool calls a web search is also counted in tool_calls_requested; provider-native web search may report web_search_requests only. Do not sum the two.",
                     "type": [
@@ -9158,6 +9165,13 @@
                       "null"
                     ]
                   },
+                  "web_fetch_requests": {
+                    "description": "Number of web fetches the provider ran with its native web fetch tool. Absent when no provider-native fetch count was reported; a fetch OpenRouter ran is counted in tool_calls_executed.",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
                   "web_search_requests": {
                     "description": "Number of billed web searches run by server-side tools. A server-orchestrated search call that did not run (for example, refused by max_uses or the key spend limit) or that failed is not counted, so this can be lower than tool_calls_requested. For server-orchestrated tool calls a web search is also counted in tool_calls_requested; provider-native web search may report web_search_requests only. Do not sum the two.",
                     "type": [
@@ -9476,6 +9490,13 @@
                   },
                   "tool_calls_requested": {
                     "description": "Total number of OpenRouter server-orchestrated tool calls the model requested, across all tool types. Provider-native tools (e.g. native web search) are not counted here.",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "web_fetch_requests": {
+                    "description": "Number of web fetches the provider ran with its native web fetch tool. Absent when no provider-native fetch count was reported; a fetch OpenRouter ran is counted in tool_calls_executed.",
                     "type": [
                       "integer",
                       "null"
@@ -10140,6 +10161,13 @@
                                   "null"
                                 ]
                               },
+                              "web_fetch_requests": {
+                                "description": "Number of web fetches the provider ran with its native web fetch tool. Absent when no provider-native fetch count was reported; a fetch OpenRouter ran is counted in tool_calls_executed.",
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
                               "web_search_requests": {
                                 "description": "Number of billed web searches run by server-side tools. A server-orchestrated search call that did not run (for example, refused by max_uses or the key spend limit) or that failed is not counted, so this can be lower than tool_calls_requested. For server-orchestrated tool calls a web search is also counted in tool_calls_requested; provider-native web search may report web_search_requests only. Do not sum the two.",
                                 "type": [
@@ -10165,6 +10193,13 @@
                               },
                               "tool_calls_requested": {
                                 "description": "Total number of OpenRouter server-orchestrated tool calls the model requested, across all tool types. Provider-native tools (e.g. native web search) are not counted here.",
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "web_fetch_requests": {
+                                "description": "Number of web fetches the provider ran with its native web fetch tool. Absent when no provider-native fetch count was reported; a fetch OpenRouter ran is counted in tool_calls_executed.",
                                 "type": [
                                   "integer",
                                   "null"
@@ -10846,7 +10881,7 @@
             "items": {
               "properties": {
                 "body": {
-                  "additionalProperties": {},
+                  "additionalProperties": true,
                   "description": "Request payload for the batch `endpoint`.",
                   "type": "object"
                 },
@@ -14674,6 +14709,11 @@
           "type": "web_search_preview"
         },
         "properties": {
+          "allow_uncapped_native": {
+            "description": "Set to true to let the provider's own search run on an API key with a spend limit even when OpenRouter can't cap how many searches the provider runs, as with Google Search on Gemini. Takes effect only when a workspace admin has turned on uncapped native search for `openrouter:web_search` on the workspace's Server Tools page. Without both, such a request uses Exa instead. A request can then go over the key's remaining limit by the cost of the provider's searches; the overage is billed to your credits. Ignored on keys without a spend limit and when the provider accepts a search cap.",
+            "example": true,
+            "type": "boolean"
+          },
           "allowed_domains": {
             "description": "Limit search results to these domains. Supported by Exa, Firecrawl, Parallel, Perplexity, and most native providers (Anthropic, OpenAI, SpaceXSI). Cannot be used with excluded_domains.",
             "items": {
@@ -21472,7 +21512,7 @@
             "type": "integer"
           },
           "miss_sources": {
-            "description": "Universal profile only, for searches the router answers through the `tool_search` wrapper. Unless false, a search that matches nothing also names the deferred sources this search covers (namespaces, MCP servers, and shared `<server>_` prefixes; up to 40 names or 2,000 characters, with a count of any omitted) and tells the model that a source the search does not cover is unreachable through it in this request, so it can make a client tool call the task already needs (or a read-only one) and search again on a later turn instead of concluding the integration is missing. A hit gets the same guidance after its matches when, as a heuristic on the model's own words, the query's leading word has 3 to 64 characters, no query word names a searchable source, and the leading word is not among the words of the deferred tools' names (the union of every deferred tool name's tokens, whole and split as the search index splits names; a camel-case word counts when each of its parts is), with descriptions left out so a tool that merely mentions another product cannot mask it (`jira create issue` answered with another tracker's issue tools). Direct tools, including a client's built-in tools, are already in the tool list and are not named. False: a miss suggests other keywords and the closest names only.",
+            "description": "Universal profile only, for searches the router answers through the `tool_search` wrapper. Unless false, a search that matches nothing also names the deferred sources this search covers (namespaces, MCP servers, and shared `<server>_` prefixes; up to 40 names or 2,000 characters, with a count of any omitted) and tells the model that a source the search does not cover is unreachable through it in this request, so it can make a client tool call the task already needs (or a read-only one) and search again on a later turn instead of concluding the integration is missing. A hit gets the same guidance after its matches when, as a heuristic on the model's own words, the query's leading word, after any common request verb no tool name carries (`send`, `fetch`), has 3 to 64 characters, no query word names a searchable source, and that word is neither among the words of the deferred tools' names (the union of every deferred tool name's tokens, whole and split as the search index splits names; a camel-case word counts when each of its parts is), nor a word a returned tool's description uses in lower case or as its first word. A product a description merely mentions (`GitHub, Jira, Figma`) does not count, so `jira create issue` answered with another tracker's issue tools still gets it. Direct tools, including a client's built-in tools, are already in the tool list and are not named. False: a miss suggests other keywords and the closest names only.",
             "type": "boolean"
           },
           "siblings": {
@@ -21540,7 +21580,7 @@
             "type": "integer"
           },
           "miss_sources": {
-            "description": "Universal profile only, for searches the router answers through the `tool_search` wrapper. Unless false, a search that matches nothing also names the deferred sources this search covers (namespaces, MCP servers, and shared `<server>_` prefixes; up to 40 names or 2,000 characters, with a count of any omitted) and tells the model that a source the search does not cover is unreachable through it in this request, so it can make a client tool call the task already needs (or a read-only one) and search again on a later turn instead of concluding the integration is missing. A hit gets the same guidance after its matches when, as a heuristic on the model's own words, the query's leading word has 3 to 64 characters, no query word names a searchable source, and the leading word is not among the words of the deferred tools' names (the union of every deferred tool name's tokens, whole and split as the search index splits names; a camel-case word counts when each of its parts is), with descriptions left out so a tool that merely mentions another product cannot mask it (`jira create issue` answered with another tracker's issue tools). Direct tools, including a client's built-in tools, are already in the tool list and are not named. False: a miss suggests other keywords and the closest names only.",
+            "description": "Universal profile only, for searches the router answers through the `tool_search` wrapper. Unless false, a search that matches nothing also names the deferred sources this search covers (namespaces, MCP servers, and shared `<server>_` prefixes; up to 40 names or 2,000 characters, with a count of any omitted) and tells the model that a source the search does not cover is unreachable through it in this request, so it can make a client tool call the task already needs (or a read-only one) and search again on a later turn instead of concluding the integration is missing. A hit gets the same guidance after its matches when, as a heuristic on the model's own words, the query's leading word, after any common request verb no tool name carries (`send`, `fetch`), has 3 to 64 characters, no query word names a searchable source, and that word is neither among the words of the deferred tools' names (the union of every deferred tool name's tokens, whole and split as the search index splits names; a camel-case word counts when each of its parts is), nor a word a returned tool's description uses in lower case or as its first word. A product a description merely mentions (`GitHub, Jira, Figma`) does not count, so `jira create issue` answered with another tracker's issue tools still gets it. Direct tools, including a client's built-in tools, are already in the tool list and are not named. False: a miss suggests other keywords and the closest names only.",
             "type": "boolean"
           },
           "siblings": {
@@ -28424,7 +28464,7 @@
             "x-speakeasy-unknown-values": "allow"
           },
           "input_modalities": {
-            "description": "Typed inputs the model accepts, following the Models API V2 document.",
+            "description": "Typed inputs this endpoint accepts, following the Models API V2 document. Input limits apply to this endpoint only.",
             "items": {
               "$ref": "#/components/schemas/ModelInputModalityV2"
             },
@@ -29769,6 +29809,13 @@
                   "null"
                 ]
               },
+              "web_fetch_requests": {
+                "description": "Number of web fetches the provider ran with its native web fetch tool. Absent when no provider-native fetch count was reported; a fetch OpenRouter ran is counted in tool_calls_executed.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
               "web_search_requests": {
                 "description": "Number of billed web searches run by server-side tools. A server-orchestrated search call that did not run (for example, refused by max_uses or the key spend limit) or that failed is not counted, so this can be lower than tool_calls_requested. For server-orchestrated tool calls a web search is also counted in tool_calls_requested; provider-native web search may report web_search_requests only. Do not sum the two.",
                 "type": [
@@ -30035,7 +30082,7 @@
             "type": "string"
           },
           "input_modalities": {
-            "description": "Typed inputs the model accepts, following the Models API V2 document.",
+            "description": "Typed inputs the model accepts, following the Models API V2 document. Input limits cover every endpoint of the model: each is the widest any endpoint accepts, and is absent when an endpoint declares none. One endpoint may accept less; its own limits are behind the endpoints URL.",
             "items": {
               "$ref": "#/components/schemas/ModelInputModalityV2"
             },
@@ -31717,6 +31764,11 @@
           "type": "web_search"
         },
         "properties": {
+          "allow_uncapped_native": {
+            "description": "Set to true to let the provider's own search run on an API key with a spend limit even when OpenRouter can't cap how many searches the provider runs, as with Google Search on Gemini. Takes effect only when a workspace admin has turned on uncapped native search for `openrouter:web_search` on the workspace's Server Tools page. Without both, such a request uses Exa instead. A request can then go over the key's remaining limit by the cost of the provider's searches; the overage is billed to your credits. Ignored on keys without a spend limit and when the provider accepts a search cap.",
+            "example": true,
+            "type": "boolean"
+          },
           "engine": {
             "$ref": "#/components/schemas/WebSearchEngineEnum"
           },
@@ -37910,6 +37962,31 @@
                     ],
                     "type": "object"
                   },
+                  "max_pixels": {
+                    "additionalProperties": false,
+                    "description": "Largest accepted pixel count (width x height) of each image",
+                    "properties": {
+                      "unit": {
+                        "enum": [
+                          "second",
+                          "pixel",
+                          "byte",
+                          "token",
+                          "character"
+                        ],
+                        "type": "string",
+                        "x-speakeasy-unknown-values": "allow"
+                      },
+                      "value": {
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ],
+                    "type": "object"
+                  },
                   "max_total_content_size_bytes": {
                     "additionalProperties": false,
                     "description": "Largest accepted combined size of all decoded images in one request",
@@ -41310,6 +41387,8 @@
                     "api_key_name",
                     "finish_reason",
                     "zdr_enforced",
+                    "storage_restricted",
+                    "storage_restriction_reasons",
                     "input",
                     "output",
                     "total_cost",
@@ -49977,6 +50056,11 @@
           "type": "web_search_preview_2025_03_11"
         },
         "properties": {
+          "allow_uncapped_native": {
+            "description": "Set to true to let the provider's own search run on an API key with a spend limit even when OpenRouter can't cap how many searches the provider runs, as with Google Search on Gemini. Takes effect only when a workspace admin has turned on uncapped native search for `openrouter:web_search` on the workspace's Server Tools page. Without both, such a request uses Exa instead. A request can then go over the key's remaining limit by the cost of the provider's searches; the overage is billed to your credits. Ignored on keys without a spend limit and when the provider accepts a search cap.",
+            "example": true,
+            "type": "boolean"
+          },
           "engine": {
             "$ref": "#/components/schemas/WebSearchEngineEnum"
           },
@@ -50023,6 +50107,11 @@
           "type": "web_search_preview"
         },
         "properties": {
+          "allow_uncapped_native": {
+            "description": "Set to true to let the provider's own search run on an API key with a spend limit even when OpenRouter can't cap how many searches the provider runs, as with Google Search on Gemini. Takes effect only when a workspace admin has turned on uncapped native search for `openrouter:web_search` on the workspace's Server Tools page. Without both, such a request uses Exa instead. A request can then go over the key's remaining limit by the cost of the provider's searches; the overage is billed to your credits. Ignored on keys without a spend limit and when the provider accepts a search cap.",
+            "example": true,
+            "type": "boolean"
+          },
           "engine": {
             "$ref": "#/components/schemas/WebSearchEngineEnum"
           },
@@ -50163,7 +50252,7 @@
             "type": "string"
           },
           "overrides": {
-            "description": "Conditional overrides of the base pricing (e.g. long-context or time-based pricing). An entry applies when all of its condition fields (e.g. min_prompt_tokens, or the utc_start/utc_end time window) match the request; applicable entries without min_prompt_tokens apply in order, then only the applicable entry with the highest min_prompt_tokens; price keys absent from an entry inherit the base price. The top-level pricing keys always reflect the price that applies under default conditions.",
+            "description": "Conditional overrides of the base pricing (e.g. long-context or time-based pricing). An entry applies when all of its condition fields (e.g. min_prompt_tokens, or the utc_start/utc_end time window) match the request; applicable entries without min_prompt_tokens apply in order, then only the applicable entry with the highest min_prompt_tokens; an entry with min_unit_index reprices only the units from that position on, beside the base price; price keys absent from an entry inherit the base price. The top-level pricing keys always reflect the price that applies under default conditions.",
             "items": {
               "$ref": "#/components/schemas/PricingOverride"
             },
@@ -50189,7 +50278,7 @@
         "type": "object"
       },
       "PricingOverride": {
-        "description": "A conditional override of the base pricing. An entry applies only when all of its condition fields (e.g. min_prompt_tokens, or the utc_start/utc_end time window) match the request; applicable entries without min_prompt_tokens apply in order, then only the applicable entry with the highest min_prompt_tokens; price keys absent from an entry inherit the base price.",
+        "description": "A conditional override of the base pricing. An entry applies only when all of its condition fields (e.g. min_prompt_tokens, or the utc_start/utc_end time window) match the request; applicable entries without min_prompt_tokens apply in order, then only the applicable entry with the highest min_prompt_tokens; an entry with min_unit_index reprices only the units from that position on, beside the base price; price keys absent from an entry inherit the base price.",
         "example": {
           "completion": "0.00002",
           "min_prompt_tokens": 200000,
@@ -50222,6 +50311,11 @@
           },
           "min_prompt_tokens": {
             "description": "Condition: the entry applies when the total prompt tokens of a request are strictly greater than this threshold",
+            "format": "double",
+            "type": "number"
+          },
+          "min_unit_index": {
+            "description": "Condition: the prices in this entry apply only to the units from this position on, counted from 0 within the request. Earlier units keep the base price. For example, `min_unit_index: 200000` with a `prompt` price charges the first 200,000 prompt tokens at the base price and the rest at this price.",
             "format": "double",
             "type": "number"
           },
@@ -53446,6 +53540,19 @@
           "uptime_last_5m": 100
         },
         "properties": {
+          "allowed_passthrough_parameters": {
+            "description": "Provider-specific options this STT endpoint accepts under `provider.options`, keyed by the endpoint's `tag`. Only present on transcription endpoints. Some providers also receive options that are not listed here.",
+            "example": [
+              "punctuate",
+              "diarize",
+              "smart_format",
+              "detect_language"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "context_length": {
             "type": "integer"
           },
@@ -53665,7 +53772,7 @@
             "type": "string"
           },
           "overrides": {
-            "description": "Conditional overrides of the base pricing (e.g. long-context or time-based pricing). An entry applies when all of its condition fields (e.g. min_prompt_tokens, or the utc_start/utc_end time window) match the request; applicable entries without min_prompt_tokens apply in order, then only the applicable entry with the highest min_prompt_tokens; price keys absent from an entry inherit the base price. The top-level pricing keys always reflect the price that applies under default conditions.",
+            "description": "Conditional overrides of the base pricing (e.g. long-context or time-based pricing). An entry applies when all of its condition fields (e.g. min_prompt_tokens, or the utc_start/utc_end time window) match the request; applicable entries without min_prompt_tokens apply in order, then only the applicable entry with the highest min_prompt_tokens; an entry with min_unit_index reprices only the units from that position on, beside the base price; price keys absent from an entry inherit the base price. The top-level pricing keys always reflect the price that applies under default conditions.",
             "items": {
               "$ref": "#/components/schemas/PricingOverride"
             },
@@ -53798,6 +53905,10 @@
           "max": {
             "format": "double",
             "type": "number"
+          },
+          "max_edge": {
+            "description": "`input_references` only: largest accepted longer side of each reference image, in pixels. Absent when none is declared.",
+            "type": "integer"
           },
           "max_pixels": {
             "description": "`input_references` only: largest accepted pixel count (width x height) of each reference image. Absent when none is declared.",
@@ -57324,6 +57435,13 @@
               "null"
             ]
           },
+          "web_fetch_requests": {
+            "description": "Number of web fetches the provider ran with its native web fetch tool. Absent when no provider-native fetch count was reported; a fetch OpenRouter ran is counted in tool_calls_executed.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "web_search_requests": {
             "description": "Number of billed web searches run by server-side tools. A server-orchestrated search call that did not run (for example, refused by max_uses or the key spend limit) or that failed is not counted, so this can be lower than tool_calls_requested. For server-orchestrated tool calls a web search is also counted in tool_calls_requested; provider-native web search may report web_search_requests only. Do not sum the two.",
             "type": [
@@ -58450,6 +58568,11 @@
           {
             "description": "The `input` text.",
             "properties": {
+              "max_characters": {
+                "description": "The most characters `input` may hold by the limit the provider states, summed over turns. A longer request is rejected before it reaches the provider, except that ElevenLabs accepts up to 10% more. On the model, the highest limit of its endpoints. Absent: no character limit is published, which does not mean the input is unlimited.",
+                "example": 10000,
+                "type": "integer"
+              },
               "turns": {
                 "description": "`optional`: `input` may also be a multi-speaker turn array, which cannot be combined with `input_references`. `required`: `input` must be a turn array with at least two distinct voices. Absent: `input` is a string.",
                 "enum": [
@@ -67532,6 +67655,11 @@
           "search_context_size": "medium"
         },
         "properties": {
+          "allow_uncapped_native": {
+            "description": "Set to true to let the provider's own search run on an API key with a spend limit even when OpenRouter can't cap how many searches the provider runs, as with Google Search on Gemini. Takes effect only when a workspace admin has turned on uncapped native search for `openrouter:web_search` on the workspace's Server Tools page. Without both, such a request uses Exa instead. A request can then go over the key's remaining limit by the cost of the provider's searches; the overage is billed to your credits. Ignored on keys without a spend limit and when the provider accepts a search cap.",
+            "example": true,
+            "type": "boolean"
+          },
           "allowed_domains": {
             "description": "Limit search results to these domains. Supported by Exa, Firecrawl, Parallel, Perplexity, and most native providers (Anthropic, OpenAI, SpaceXSI). Cannot be used with excluded_domains.",
             "items": {
@@ -67786,6 +67914,11 @@
           "type": "web_search_2025_08_26"
         },
         "properties": {
+          "allow_uncapped_native": {
+            "description": "Set to true to let the provider's own search run on an API key with a spend limit even when OpenRouter can't cap how many searches the provider runs, as with Google Search on Gemini. Takes effect only when a workspace admin has turned on uncapped native search for `openrouter:web_search` on the workspace's Server Tools page. Without both, such a request uses Exa instead. A request can then go over the key's remaining limit by the cost of the provider's searches; the overage is billed to your credits. Ignored on keys without a spend limit and when the provider accepts a search cap.",
+            "example": true,
+            "type": "boolean"
+          },
           "engine": {
             "$ref": "#/components/schemas/WebSearchEngineEnum"
           },
@@ -67833,6 +67966,11 @@
           "search_context_size": "medium"
         },
         "properties": {
+          "allow_uncapped_native": {
+            "description": "Set to true to let the provider's own search run on an API key with a spend limit even when OpenRouter can't cap how many searches the provider runs, as with Google Search on Gemini. Takes effect only when a workspace admin has turned on uncapped native search for `openrouter:web_search` on the workspace's Server Tools page. Without both, such a request uses Exa instead. A request can then go over the key's remaining limit by the cost of the provider's searches; the overage is billed to your credits. Ignored on keys without a spend limit and when the provider accepts a search cap.",
+            "example": true,
+            "type": "boolean"
+          },
           "allowed_domains": {
             "description": "Limit search results to these domains. Supported by Exa, Firecrawl, Parallel, Perplexity, and most native providers (Anthropic, OpenAI, SpaceXSI). Cannot be used with excluded_domains.",
             "items": {
@@ -71626,7 +71764,7 @@
                     "type": "boolean"
                   },
                   "file": {
-                    "description": "The audio file to transcribe. The format is derived from the filename extension or the file part content type. Max 25 MB; send larger files as base64 JSON via input_audio, or by URL via source_url. Exactly one of file or source_url is required.",
+                    "description": "The audio file to transcribe. The format is derived from the filename extension or the file part content type. Max 25 MB on buffered/non-offload paths, or up to 70 MB on Durable Object-offloaded providers; send larger files by URL via source_url. Exactly one of file or source_url is required.",
                     "format": "binary",
                     "type": "string"
                   },
@@ -78413,6 +78551,7 @@
                   "user": {
                     "description": "A unique identifier for the end-user",
                     "example": "user-1234",
+                    "maxLength": 256,
                     "type": "string"
                   }
                 },

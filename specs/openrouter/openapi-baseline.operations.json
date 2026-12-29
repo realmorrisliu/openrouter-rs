@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-23T01:29:04+00:00",
+  "captured_at": "2026-12-29T09:17:43+00:00",
   "info": {
     "contact": {
       "email": "support@openrouter.ai",
@@ -349,7 +349,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "849ae827fe775771",
+      "fingerprint": "b697781518fc03ed",
       "id": "GET /audio/speech/models",
       "method": "GET",
       "operation_id": "listSpeechModels",
@@ -360,7 +360,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "b3868cfd22d228a0",
+      "fingerprint": "39a9e0f0528ad7b8",
       "id": "GET /audio/speech/models/{path_param_0}/{path_param_1}",
       "method": "GET",
       "operation_id": "getSpeechModel",
@@ -371,7 +371,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "201b65436ceb18c0",
+      "fingerprint": "3b713a245d53b057",
       "id": "GET /audio/transcriptions/models",
       "method": "GET",
       "operation_id": "listTranscriptionModels",
@@ -382,7 +382,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "716a4f29f4f029f7",
+      "fingerprint": "9aa0a858451b99f6",
       "id": "GET /audio/transcriptions/models/{path_param_0}/{path_param_1}",
       "method": "GET",
       "operation_id": "getTranscriptionModel",
@@ -393,7 +393,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "eb77a2026257f1fd",
+      "fingerprint": "efc6d4c494b372fa",
       "id": "GET /batches",
       "method": "GET",
       "operation_id": "listBatches",
@@ -404,7 +404,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "e1756fefca28a6c0",
+      "fingerprint": "7990b9cab4008229",
       "id": "GET /batches/{path_param_0}",
       "method": "GET",
       "operation_id": "getBatches",
@@ -415,7 +415,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "7fc75163bc8a2703",
+      "fingerprint": "c54ea2a1ca30bcab",
       "id": "GET /batches/{path_param_0}/results",
       "method": "GET",
       "operation_id": "getBatchResults",
@@ -591,7 +591,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "886adcff52136a3c",
+      "fingerprint": "badeea25dea2bc4c",
       "id": "GET /embeddings/models",
       "method": "GET",
       "operation_id": "listEmbeddingsModels",
@@ -602,7 +602,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "9dec5c25bd7a500a",
+      "fingerprint": "c501aad8f7992976",
       "id": "GET /endpoints/zdr",
       "method": "GET",
       "operation_id": "listEndpointsZdr",
@@ -923,7 +923,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "a6fbf8ee0ddd13a2",
+      "fingerprint": "98006f91412c3ff7",
       "id": "GET /images/jobs/{path_param_0}",
       "method": "GET",
       "operation_id": "listImagesJobs",
@@ -934,7 +934,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "58b7c99a148106a8",
+      "fingerprint": "1dfb141889ddc841",
       "id": "GET /images/models",
       "method": "GET",
       "operation_id": "listImageModels",
@@ -945,7 +945,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "d93dafb755d30560",
+      "fingerprint": "c631f17ee00a5656",
       "id": "GET /images/models/{path_param_0}/{path_param_1}/endpoints",
       "method": "GET",
       "operation_id": "listImageModelEndpoints",
@@ -989,7 +989,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "20783eaa98d98b77",
+      "fingerprint": "d162bc31d0187cb1",
       "id": "GET /model/{path_param_0}/{path_param_1}",
       "method": "GET",
       "operation_id": "getModel",
@@ -1000,7 +1000,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "183394cabc101ded",
+      "fingerprint": "fbf71a53e7992024",
       "id": "GET /models",
       "method": "GET",
       "operation_id": "getModels",
@@ -1022,7 +1022,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "34dfc001f159b184",
+      "fingerprint": "93fa0db7cd75d3eb",
       "id": "GET /models/user",
       "method": "GET",
       "operation_id": "listModelsUser",
@@ -1033,7 +1033,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "593d5acde6ebda7a",
+      "fingerprint": "62560aa5bb628d13",
       "id": "GET /models/{path_param_0}/{path_param_1}/endpoints",
       "method": "GET",
       "operation_id": "listEndpoints",
@@ -1055,7 +1055,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "a6a90c943ab744d2",
+      "fingerprint": "b0283a7c1d837161",
       "id": "GET /observability/destinations",
       "method": "GET",
       "operation_id": "listObservabilityDestinations",
@@ -1066,7 +1066,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "1f92bbb0324fb75f",
+      "fingerprint": "efa8d19c9c92f18b",
       "id": "GET /observability/destinations/{path_param_0}",
       "method": "GET",
       "operation_id": "getObservabilityDestination",
@@ -1198,7 +1198,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "83bc8deaf2bbeeeb",
+      "fingerprint": "c78c68668d2eea94",
       "id": "GET /rerank/models",
       "method": "GET",
       "operation_id": "listRerankModels",
@@ -1385,7 +1385,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "d6314c0e32669050",
+      "fingerprint": "e689280742e38e28",
       "id": "GET /videos/models",
       "method": "GET",
       "operation_id": "listVideosModels",
@@ -1540,7 +1540,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "3803e0a29fd9b285",
+      "fingerprint": "285222825d6e2c76",
       "id": "PATCH /observability/destinations/{path_param_0}",
       "method": "PATCH",
       "operation_id": "updateObservabilityDestination",
@@ -1727,7 +1727,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "8e6fbe20660032d2",
+      "fingerprint": "ae87580111e5a6b6",
       "id": "POST /batches",
       "method": "POST",
       "operation_id": "createBatches",
@@ -1738,7 +1738,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "828889591f06d163",
+      "fingerprint": "38db6a9f2a5074ea",
       "id": "POST /batches/{path_param_0}/cancel",
       "method": "POST",
       "operation_id": "cancelBatch",
@@ -1760,7 +1760,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "d43356d54b42909a",
+      "fingerprint": "d56d07f8e455ccb7",
       "id": "POST /chat/completions",
       "method": "POST",
       "operation_id": "sendChatCompletionRequest",
@@ -1815,7 +1815,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "46fd55c0f5436d64",
+      "fingerprint": "c15acdd9fff0adde",
       "id": "POST /embeddings",
       "method": "POST",
       "operation_id": "createEmbeddings",
@@ -1981,7 +1981,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "d70b4aa42cb94960",
+      "fingerprint": "34d22ef7f553fea0",
       "id": "POST /images",
       "method": "POST",
       "operation_id": "createImages",
@@ -1992,7 +1992,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "084b8a5c8d0ce4d0",
+      "fingerprint": "db672b7536fbaa9d",
       "id": "POST /images/jobs",
       "method": "POST",
       "operation_id": "createImagesJobs",
@@ -2014,7 +2014,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "0eb1f11a0523c365",
+      "fingerprint": "a55acc554d0e7a44",
       "id": "POST /messages",
       "method": "POST",
       "operation_id": "createMessages",
@@ -2036,7 +2036,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "c9adc48c16f25e5b",
+      "fingerprint": "a140ce17ec5e4963",
       "id": "POST /observability/destinations",
       "method": "POST",
       "operation_id": "createObservabilityDestination",
@@ -2047,7 +2047,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "421c7f4e25e14b25",
+      "fingerprint": "1ac2196d06ab6105",
       "id": "POST /presets/{path_param_0}/chat/completions",
       "method": "POST",
       "operation_id": "createPresetsChatCompletions",
@@ -2058,7 +2058,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "d95dd93dd3d97ae6",
+      "fingerprint": "1d18012b6be123f2",
       "id": "POST /presets/{path_param_0}/messages",
       "method": "POST",
       "operation_id": "createPresetsMessages",
@@ -2069,7 +2069,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "31cd57bda5cd459e",
+      "fingerprint": "7ae6da3df2d20b5d",
       "id": "POST /presets/{path_param_0}/responses",
       "method": "POST",
       "operation_id": "createPresetsResponses",
@@ -2168,7 +2168,7 @@
     },
     {
       "deprecated": false,
-      "fingerprint": "fbdf9df3c1c92d47",
+      "fingerprint": "c83a9a8027a3f061",
       "id": "POST /responses",
       "method": "POST",
       "operation_id": "createResponses",
