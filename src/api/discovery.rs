@@ -208,6 +208,9 @@ pub struct PublicEndpoint {
     pub latency_last_30m: Option<PercentileStats>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub throughput_last_30m: Option<PercentileStats>,
+    /// Provider-specific options this STT endpoint accepts under `provider.options`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allowed_passthrough_parameters: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub realtime: Option<EndpointRealtimeStats>,
     #[serde(flatten)]

@@ -289,6 +289,8 @@ pub struct ImageGenerationUsage {
     pub is_byok: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cache_creation: Option<AnthropicCacheCreation>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub server_tool_use: Option<crate::types::completion::ServerToolUseDetails>,
     #[serde(flatten)]
     pub extra: HashMap<String, Value>,
 }
@@ -319,6 +321,15 @@ pub struct ImageCapabilityDescriptor {
     pub min: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max: Option<f64>,
+    /// Smallest accepted shorter side of each reference image, in pixels.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_edge: Option<u64>,
+    /// Largest accepted longer side of each reference image, in pixels.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_edge: Option<u64>,
+    /// Largest accepted pixel count (`width * height`) of each reference image.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_pixels: Option<u64>,
     #[serde(flatten)]
     pub extra: HashMap<String, Value>,
 }

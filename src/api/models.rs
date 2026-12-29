@@ -143,6 +143,9 @@ pub struct PricingOverride {
     pub input_cache_write_1h: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub min_prompt_tokens: Option<f64>,
+    /// Zero-based unit index from which this pricing override applies within a request.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_unit_index: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -241,6 +244,9 @@ pub struct Endpoint {
     /// Whether this STT endpoint can label transcript segments by speaker.
     #[serde(default)]
     pub supports_diarization: bool,
+    /// Provider-specific options this STT endpoint accepts under `provider.options`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allowed_passthrough_parameters: Option<Vec<String>>,
     /// Real-time latency/throughput telemetry window for this endpoint.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub realtime: Option<crate::api::discovery::EndpointRealtimeStats>,
